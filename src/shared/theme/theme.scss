@@ -1,0 +1,99 @@
+// Bootstrap 5.3 themed with the MyMassFuture tokens, plus the cross-app rules (focus outline, accent card, numbers).
+@import 'tokens';
+
+$min-contrast-ratio: 4.5; // warning yellow always gets dark text
+$enable-shadows: false;
+$input-btn-focus-width: 0; // the focus ring is the 3px outline below, not Bootstrap's box shadow
+$focus-ring-width: 0;
+$input-font-size: 1rem; // 16px inputs
+$link-decoration: underline;
+
+@import 'bootstrap/scss/bootstrap';
+
+:focus-visible {
+  outline: 3px solid $mmf-focus-color !important;
+  outline-offset: 2px;
+}
+
+// The single most important call-to-action card on a page.
+.mmf-accent-card {
+  border-left: 4px solid $mmf-accent !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+// Status badges: icon plus text, never color alone.
+.mmf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-weight: 600;
+}
+
+.mmf-placeholder-line {
+  display: block;
+  height: 1rem;
+  margin-bottom: 0.5rem;
+  border-radius: $border-radius;
+}
+
+// Tap and click targets.
+.mmf-icon-button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ---------- Page and card headings ----------
+.mmf-page-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.mmf-card {
+  border-color: $border-color;
+  box-shadow: none;
+}
+
+.mmf-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+// ---------- Avatar (initials) ----------
+.mmf-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: $primary;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.mmf-avatar-sm {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.7rem;
+}
+
+.mmf-avatar-md {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+}
+
+.mmf-avatar-lg {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.9rem;
+}

@@ -1,0 +1,649 @@
+// Console styles: the shared theme (Bootstrap plus tokens), then the console shell (DHE_CONSOLE_PLAN.md section 5.2).
+@import '../shared/theme/theme';
+
+$mmf-shell-breakpoint: 1024px;
+// The customer design: a white top bar and white side menu around a light grey canvas.
+$mmf-console-topbar-height: 56px;
+$mmf-canvas: #f5f7fa;
+$mmf-nav-hover: #f1f4f8;
+$mmf-nav-active: #e8eef6;
+$mmf-muted: #5b6770;
+
+.mmf-skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: $primary;
+  border-radius: $border-radius;
+}
+
+// ---------- Signed-in shell ----------
+.mmf-shell {
+  display: grid;
+  grid-template-columns: $mmf-nav-width minmax(0, 1fr);
+  grid-template-rows: $mmf-console-topbar-height 1fr;
+  grid-template-areas:
+    'top top'
+    'nav main';
+  min-height: 100vh;
+  background: $mmf-canvas;
+
+  &.is-rail {
+    grid-template-columns: $mmf-rail-width minmax(0, 1fr);
+  }
+}
+
+.mmf-topbar {
+  grid-area: top;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: $mmf-console-topbar-height;
+  padding: 0 1rem 0 0.5rem;
+  background: #fff;
+  border-bottom: 1px solid $border-color;
+}
+
+.mmf-topbar-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: $border-radius;
+  background: transparent;
+  color: $body-color;
+  font-size: 1.25rem;
+  text-decoration: none;
+
+  &:hover {
+    background: $mmf-nav-hover;
+    color: $body-color;
+  }
+}
+
+.mmf-brand {
+  color: $body-color;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: $primary;
+  }
+}
+
+.mmf-env-badge {
+  flex-shrink: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+  background: #e3ecf7;
+  color: $primary;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mmf-topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.mmf-topbar-college {
+  color: $mmf-muted;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.mmf-global-search {
+  position: relative;
+  width: 17.5rem;
+  min-width: 0;
+
+  .form-control {
+    height: 2.5rem;
+    padding-left: 2.25rem;
+    border-color: $border-color;
+    font-size: 0.9375rem;
+  }
+}
+
+.mmf-global-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  color: $mmf-muted;
+  pointer-events: none;
+}
+
+.mmf-user-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 16rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: $border-radius;
+  background: transparent;
+  color: $body-color;
+  font-size: 0.9375rem;
+
+  &:hover {
+    background: $mmf-nav-hover;
+  }
+}
+
+// ---------- Side menu ----------
+.mmf-sidenav {
+  grid-area: nav;
+  position: sticky;
+  top: $mmf-console-topbar-height;
+  height: calc(100vh - #{$mmf-console-topbar-height});
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid $border-color;
+}
+
+.mmf-nav {
+  padding: 0.75rem 0;
+}
+
+.mmf-nav-group + .mmf-nav-group {
+  margin-top: 0.25rem;
+}
+
+.mmf-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: $body-color;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+
+  .bi {
+    width: 1rem;
+    color: $mmf-muted;
+    font-size: 0.75rem;
+  }
+
+  &:hover {
+    background: $mmf-nav-hover;
+  }
+}
+
+.mmf-nav-rule {
+  margin: 0.5rem 0.75rem;
+  border-color: $border-color;
+  opacity: 1;
+}
+
+.mmf-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.375rem 1rem 0.375rem 1.75rem;
+  color: $body-color;
+  font-size: 0.9375rem;
+  text-decoration: none;
+
+  .bi {
+    flex-shrink: 0;
+    color: $mmf-muted;
+    font-size: 1.05rem;
+  }
+
+  &:hover {
+    background: $mmf-nav-hover;
+    color: $body-color;
+  }
+
+  &.active {
+    background: $mmf-nav-active;
+    box-shadow: inset 3px 0 0 $primary;
+    color: $primary;
+    font-weight: 600;
+
+    .bi {
+      color: $primary;
+    }
+  }
+}
+
+.is-rail .mmf-nav-link {
+  justify-content: center;
+  padding: 0.5rem;
+}
+
+// Touch screens get 44px targets (CLAUDE.md, WCAG rules for both apps).
+@media (pointer: coarse) {
+  .mmf-nav-group-toggle,
+  .mmf-nav-link {
+    min-height: 44px;
+  }
+}
+
+.mmf-nav-drawer {
+  width: min(#{$mmf-nav-width + 16px}, 90vw);
+  background: #fff;
+}
+
+.mmf-nav-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: $mmf-console-topbar-height;
+  padding: 0 0.5rem 0 1rem;
+  border-bottom: 1px solid $border-color;
+}
+
+.mmf-nav-drawer-body {
+  overflow-y: auto;
+}
+
+.mmf-main {
+  grid-area: main;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 2rem;
+
+  &:focus {
+    outline: none;
+  }
+
+  .breadcrumb {
+    --bs-breadcrumb-divider-color: #{$mmf-muted};
+    --bs-breadcrumb-item-active-color: #{$mmf-muted};
+
+    a {
+      color: $mmf-muted;
+      text-decoration: none;
+
+      &:hover {
+        color: $primary;
+        text-decoration: underline;
+      }
+    }
+  }
+}
+
+// ---------- Link lists (hub pages) ----------
+.mmf-link-list {
+  margin: 0 -1rem -1rem;
+  border-top: 1px solid $border-color;
+
+  li + li {
+    border-top: 1px solid $border-color;
+  }
+}
+
+.mmf-link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  color: $body-color;
+  text-decoration: none;
+
+  &:hover {
+    background: $mmf-nav-hover;
+    color: $body-color;
+  }
+}
+
+.mmf-link-row-icon {
+  color: $primary;
+  font-size: 1.25rem;
+}
+
+@media (max-width: ($mmf-shell-breakpoint - 0.02px)) {
+  .mmf-shell,
+  .mmf-shell.is-rail {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'top'
+      'main';
+  }
+
+  .mmf-sidenav {
+    display: none;
+  }
+
+  .mmf-main {
+    padding: 1rem;
+  }
+
+  .mmf-global-search {
+    width: 12rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .mmf-global-search {
+    display: none;
+  }
+}
+
+// ---------- Sign-in pages ----------
+.mmf-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 100vh;
+  background: $mmf-canvas;
+}
+
+.mmf-auth-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 2.5rem 3rem;
+  background: linear-gradient(165deg, $dark 0%, $primary 100%);
+  color: #fff;
+
+  .mmf-brand {
+    color: #fff;
+    font-size: 1.125rem;
+  }
+
+  .mmf-env-badge {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+  }
+}
+
+.mmf-auth-headline {
+  max-width: 26rem;
+  margin: auto 0 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mmf-auth-points {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 26rem;
+  margin: 0 0 auto;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 0.875rem;
+  }
+
+  .bi {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: $border-radius;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 1.1rem;
+  }
+
+  p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.9375rem;
+  }
+}
+
+.mmf-auth-footnote {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.875rem;
+}
+
+.mmf-auth-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.mmf-auth-mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.mmf-auth-card {
+  width: 100%;
+  max-width: 27rem;
+  padding: 2rem;
+  border: 1px solid $border-color;
+  border-radius: $border-radius;
+  background: #fff;
+}
+
+.mmf-auth-title {
+  margin-bottom: 0.375rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.mmf-auth-lead {
+  margin-bottom: 1.5rem;
+  color: $mmf-muted;
+}
+
+.mmf-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0 1rem;
+  color: $mmf-muted;
+  font-size: 0.8125rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid $border-color;
+  }
+}
+
+.mmf-persona-button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid $border-color;
+  border-radius: $border-radius;
+  background: #fff;
+  color: $body-color;
+  text-align: left;
+
+  &:hover:not(:disabled) {
+    border-color: $primary;
+    background: $mmf-nav-active;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+  }
+}
+
+.mmf-password-rules {
+  margin: -0.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: $mmf-muted;
+  }
+
+  .is-met {
+    color: $success;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .mmf-auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mmf-auth-aside {
+    display: none;
+  }
+
+  .mmf-auth-mobile-brand {
+    display: flex;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .mmf-auth-card {
+    padding: 1.5rem 1.25rem;
+  }
+}
+
+// ---------- Mock control panel (mock mode only) ----------
+.mmf-dev-panel {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  // Under Bootstrap's backdrops (1040) and panels, so it never covers a Save button.
+  z-index: 1030;
+  width: 18rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+// Profile template builder: the question bank pick list scrolls inside the panel; section buttons fill their row.
+.mmf-pick-list {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.mmf-section-pick {
+  min-height: 44px;
+  white-space: normal;
+}
+
+// DataGrid (components/grid): sticky header, a frozen first column, the loading veil and the funnel menu.
+.mmf-grid-body {
+  overflow: auto;
+  max-height: 70vh;
+
+  thead th,
+  thead td {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bs-body-bg);
+    white-space: nowrap;
+  }
+
+  .mmf-grid-filter-row td {
+    top: 2.6rem;
+    font-weight: normal;
+  }
+
+  .mmf-grid-frozen {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bs-body-bg);
+  }
+
+  thead .mmf-grid-frozen {
+    z-index: 3;
+  }
+
+  .mmf-grid-check {
+    width: 2.75rem;
+  }
+
+  .mmf-grid-check + .mmf-grid-frozen {
+    left: 2.75rem;
+  }
+
+  .mmf-grid-group th {
+    background: var(--bs-light);
+  }
+}
+
+.mmf-grid-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(255 255 255 / 60%);
+}
+
+.mmf-grid-search {
+  position: relative;
+  min-width: 14rem;
+
+  .bi-search {
+    position: absolute;
+    top: 50%;
+    left: 0.6rem;
+    transform: translateY(-50%);
+    color: var(--bs-secondary-color);
+  }
+
+  input {
+    padding-left: 2rem;
+  }
+}
+
+.mmf-grid-groupbar {
+  border-style: dashed;
+}
+
+.mmf-grid-menu {
+  position: fixed;
+  z-index: 1035;
+}
+
+.mmf-grid-menu-values {
+  max-height: 16rem;
+  overflow-y: auto;
+}

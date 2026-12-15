@@ -1,0 +1,50 @@
+// API routes, relative to VITE_API_BASE_URL (DHE_CONSOLE_PLAN.md section 8.3). The mock handlers use the same constants.
+
+export const AuthRoutes = {
+  login: '/auth/console/login',
+  refresh: '/auth/refresh',
+  logout: '/auth/logout',
+  me: '/auth/console/me',
+  changePassword: '/auth/change-password',
+  forgotPassword: '/auth/forgot-password',
+  resetPassword: '/auth/reset-password',
+  demoPersonas: '/auth/demo/personas',
+  demoSignIn: (key: string) => `/auth/demo/${encodeURIComponent(key)}`,
+  /** The same route as a pattern, for the mock handlers. */
+  demoSignInPattern: '/auth/demo/:key',
+} as const;
+
+/** Security > Users and Roles (DHE_CONSOLE_PLAN.md section 8.3), and the pick lists. */
+export const AdminRoutes = {
+  users: '/console/users',
+  user: (id: string) => `/console/users/${encodeURIComponent(id)}`,
+  resetPassword: (id: string) => `/console/users/${encodeURIComponent(id)}/reset-password`,
+  roles: '/console/roles',
+  role: (key: string) => `/console/roles/${encodeURIComponent(key)}`,
+  lookups: '/console/lookups',
+  /** The same routes as patterns, for the mock handlers. */
+  userPattern: '/console/users/:id',
+  resetPasswordPattern: '/console/users/:id/reset-password',
+  rolePattern: '/console/roles/:key',
+} as const;
+
+/** Configuration > Profile Templates, the section library and the question bank (DHE_CONSOLE_PLAN.md section 8.3). */
+export const ProfileRoutes = {
+  templates: '/console/profile-templates',
+  template: (id: string) => `/console/profile-templates/${encodeURIComponent(id)}`,
+  templateAction: (id: string, action: 'new-version' | 'validate' | 'publish' | 'retire' | 'history' | 'preview') =>
+    `/console/profile-templates/${encodeURIComponent(id)}/${action}`,
+  /** The API validates the preview's values (saves nothing). */
+  templatePreviewCheck: (id: string) => `/console/profile-templates/${encodeURIComponent(id)}/preview/check`,
+  sections: '/console/profile-sections',
+  section: (id: string) => `/console/profile-sections/${encodeURIComponent(id)}`,
+  questions: '/console/profile-questions',
+  question: (id: string) => `/console/profile-questions/${encodeURIComponent(id)}`,
+  studentLookup: '/console/students/lookup',
+  /** The same routes as patterns, for the mock handlers. */
+  templatePattern: '/console/profile-templates/:id',
+  templateActionPattern: '/console/profile-templates/:id/:action',
+  templatePreviewCheckPattern: '/console/profile-templates/:id/preview/check',
+  sectionPattern: '/console/profile-sections/:id',
+  questionPattern: '/console/profile-questions/:id',
+} as const;
