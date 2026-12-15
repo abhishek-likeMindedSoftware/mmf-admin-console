@@ -38,7 +38,11 @@ const DEFAULT_API_PROXY_TARGET = 'https://localhost:7101';
 function apiProxy(apiMode: string, target: string | undefined) {
   if (apiMode !== 'live') return undefined;
   // `secure: false` accepts the ASP.NET Core development certificate.
-  return { '/api': { target: target || DEFAULT_API_PROXY_TARGET, changeOrigin: true, secure: false } };
+  return {
+    '/api': { target: target || DEFAULT_API_PROXY_TARGET, changeOrigin: true, secure: false },
+    // The live message channel (SignalR) runs over a WebSocket.
+    '/hubs': { target: target || DEFAULT_API_PROXY_TARGET, changeOrigin: true, secure: false, ws: true },
+  };
 }
 
 export default defineConfig(({ mode }) => {

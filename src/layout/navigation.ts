@@ -42,13 +42,14 @@ export const navigation: NavGroup[] = [
         permission: 'offerFiles.manage',
       },
       { label: 'Offers', to: paths.offers, icon: 'bi-envelope-paper', permission: 'students.view' },
-      { label: 'Claims', to: paths.claims, icon: 'bi-patch-check', permission: 'students.view' },
+      { label: 'Claims', to: paths.claims, icon: 'bi-patch-check', permission: 'deliveries.view' },
     ],
   },
   {
     label: 'Students',
     items: [
       { label: 'Students & Profiles', to: paths.students, icon: 'bi-person-lines-fill', permission: 'students.view' },
+      { label: 'Messages', to: paths.messages, icon: 'bi-chat-dots', permission: 'deliveries.view' },
       { label: 'Profile Corrections', to: paths.corrections, icon: 'bi-pencil-square', permission: 'workQueue.view' },
     ],
   },
@@ -83,6 +84,7 @@ export const navigation: NavGroup[] = [
           paths.profileQuestions,
         ],
       },
+      { label: 'Our Claim Questions', to: paths.claimForms, icon: 'bi-ui-checks', permission: 'profileTemplates.view' },
       { label: 'Program Settings', to: paths.rules('settings'), icon: 'bi-gear', permission: 'rules.manage' },
     ],
   },

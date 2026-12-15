@@ -19,6 +19,9 @@ export const paths = {
     `/offer-files/${encodeURIComponent(id)}${tab && tab !== 'overview' ? `/${tab}` : ''}`,
   offers: '/offers',
   claims: '/claims',
+  messages: '/messages',
+  message: (id: string) => `/messages/${encodeURIComponent(id)}`,
+  claim: (claimNumber: string) => `/claims/${encodeURIComponent(claimNumber)}`,
   deliveries: '/deliveries',
   dataSources: '/data-sources',
   fieldMappings: '/field-mappings',
@@ -27,6 +30,7 @@ export const paths = {
   content: (type: ContentType) => `/content/${type}`,
   documentTemplates: '/document-templates',
   rules: (page: RulesPage) => `/rules/${page}`,
+  claimForms: '/claim-forms',
   profileTemplates: '/profile-templates',
   profileTemplate: (id: string, tab?: TemplateTab) =>
     `/profile-templates/${encodeURIComponent(id)}${tab && tab !== 'build' ? `/${tab}` : ''}`,

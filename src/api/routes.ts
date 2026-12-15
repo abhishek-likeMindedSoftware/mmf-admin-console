@@ -74,3 +74,26 @@ export const StudentRoutes = {
   tab: (id: string, tab: 'profile' | 'claims' | 'guardians' | 'history' | 'contact') =>
     `/console/students/${encodeURIComponent(id)}/${tab}`,
 } as const;
+
+/** The Claims pages: every submitted claim for DHE, a college's own for its user (the API scopes by the token). */
+export const ClaimRoutes = {
+  claim: (claimNumber: string) => `/console/claims/${encodeURIComponent(claimNumber)}`,
+  acknowledge: (claimNumber: string) => `/console/claims/${encodeURIComponent(claimNumber)}/acknowledge`,
+} as const;
+
+/** The Messages inbox: every conversation for DHE, a college's own for its user (the API scopes by the token). */
+export const ThreadRoutes = {
+  list: '/console/threads',
+  thread: (id: string) => `/console/threads/${encodeURIComponent(id)}`,
+  reply: (id: string) => `/console/threads/${encodeURIComponent(id)}/messages`,
+  close: (id: string) => `/console/threads/${encodeURIComponent(id)}/close`,
+  reopen: (id: string) => `/console/threads/${encodeURIComponent(id)}/reopen`,
+} as const;
+
+/** Document requests: every one for DHE, a college's own for its user (the API scopes by the token). */
+export const DocumentRequestRoutes = {
+  list: '/console/document-requests',
+  accept: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/accept`,
+  returnIt: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/return`,
+  file: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/file`,
+} as const;

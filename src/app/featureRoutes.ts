@@ -71,7 +71,36 @@ export const featureRoutes: FeatureRoute[] = [
   },
   { paths: ['/field-mappings'], title: 'Field Mappings', permission: 'offerFiles.manage', milestone: 'C7' },
   { paths: ['/offers', '/offers/:id'], title: 'Offers', permission: 'students.view', milestone: 'C6' },
-  { paths: ['/claims', '/claims/:id'], title: 'Claims', permission: 'students.view', milestone: 'C6' },
+  {
+    paths: ['/messages', '/messages/:id'],
+    title: 'Messages',
+    permission: 'deliveries.view',
+    milestone: 'C6',
+    lazy: lazyPage(
+      () => import('@/features/messages/MessagesPage'),
+      (m) => m.MessagesPage,
+    ),
+  },
+  {
+    paths: ['/claims'],
+    title: 'Claims',
+    permission: 'deliveries.view',
+    milestone: 'C6',
+    lazy: lazyPage(
+      () => import('@/features/claims/ClaimsPage'),
+      (m) => m.ClaimsPage,
+    ),
+  },
+  {
+    paths: ['/claims/:id'],
+    title: 'Claim',
+    permission: 'deliveries.view',
+    milestone: 'C6',
+    lazy: lazyPage(
+      () => import('@/features/claims/ClaimPage'),
+      (m) => m.ClaimPage,
+    ),
+  },
 
   // Students
   {
@@ -108,6 +137,10 @@ export const featureRoutes: FeatureRoute[] = [
     title: 'Document Requests',
     permission: 'documentRequests.manage',
     milestone: 'C7',
+    lazy: lazyPage(
+      () => import('@/features/document-requests/DocumentRequestsPage'),
+      (m) => m.DocumentRequestsPage,
+    ),
   },
 
   // Configuration
@@ -145,6 +178,16 @@ export const featureRoutes: FeatureRoute[] = [
   { paths: ['/document-templates'], title: 'Document Templates', permission: 'content.view', milestone: 'C8' },
   { paths: ['/rules/settings'], title: 'Program Settings', permission: 'rules.manage', milestone: 'C8' },
   { paths: ['/rules/:page'], title: 'Rules', permission: 'rules.manage', milestone: 'C8' },
+  {
+    paths: ['/claim-forms'],
+    title: 'Our Claim Questions',
+    permission: 'profileTemplates.view',
+    milestone: 'C8a',
+    lazy: lazyPage(
+      () => import('@/features/claim-forms/ClaimFormsPage'),
+      (m) => m.ClaimFormsPage,
+    ),
+  },
   {
     paths: ['/profile-templates'],
     title: 'Profile Templates',

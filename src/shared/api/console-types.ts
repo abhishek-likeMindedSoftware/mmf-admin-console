@@ -893,3 +893,108 @@ export interface SaveReferenceRequest<T> {
   item: T;
   reason: string;
 }
+
+// ---------- claims (E19, the college and DHE receive a submitted claim) ----------
+
+/** `GET /console/claims`: one row of the Claims grid (submitted claims only). */
+export interface ClaimListRowDto {
+  id: string;
+  claimNumber: string;
+  studentId: string | null;
+  studentName: string;
+  sasidLast4: string;
+  highSchool: string;
+  institution: string;
+  program: string;
+  housing: HousingInterest | null;
+  status: ClaimStatus;
+  submittedAt: IsoDateTime | null;
+}
+
+export interface ConsoleClaimDetailDto {
+  claimNumber: string;
+  status: ClaimStatus;
+  student: {
+    /** Null for a college user: they have no Student 360. */
+    studentId: string | null;
+    firstName: string;
+    lastName: string;
+    preferredName: string | null;
+    sasidLast4: string;
+    email: string | null;
+    mobilePhone: string | null;
+    highSchool: string;
+    classYear: number;
+  };
+  institution: string;
+  institutionId: string;
+  term: string;
+  program: string | null;
+  programUndecided: boolean;
+  housing: HousingInterest | null;
+  accommodationFlag: boolean;
+  llcInterest: boolean;
+  typedName: string | null;
+  contactEmail: string | null;
+  contactMobilePhone: string | null;
+  contactSmsOptIn: boolean;
+  requiresGuardianConsent: boolean;
+  submittedAt: IsoDateTime | null;
+  acknowledgedAt: IsoDateTime | null;
+  withdrawnAt: IsoDateTime | null;
+  withdrawReason: string | null;
+  canAcknowledge: boolean;
+  collegeAnswers: { section: string; question: string; answer: string }[];
+  acknowledgments: { title: string; version: number; acceptedAt: IsoDateTime }[];
+  events: { type: string; summary: string; actor: string; occurredAt: IsoDateTime }[];
+}
+
+// ---------- Messages (the staff inbox) ----------
+export interface ConsoleThreadRowDto {
+  id: string;
+  subject: string;
+  studentId: string;
+  studentName: string;
+  sasidLast4: string;
+  with: string;
+  category: 'Question' | 'General' | 'DocumentRequest';
+  status: 'Open' | 'Closed';
+  lastMessageAt: string;
+  unreadCount: number;
+  preview: string;
+}
+export interface ConsoleMessageDto {
+  id: string;
+  senderType: 'Student' | 'Guardian' | 'Staff' | 'Institution' | 'System';
+  senderLabel: string;
+  body: string;
+  sentAt: string;
+}
+export interface ConsoleThreadDto extends Omit<ConsoleThreadRowDto, 'preview'> {
+  messages: ConsoleMessageDto[];
+}
+
+// ---------- Document requests ----------
+export interface ConsoleDocumentRequestDto {
+  id: string;
+  studentId: string;
+  studentName: string;
+  sasidLast4: string;
+  title: string;
+  instructions: string | null;
+  requestedBy: string;
+  status: 'Requested' | 'Uploaded' | 'Accepted' | 'Returned';
+  dueDate: string | null;
+  requestedAt: string | null;
+  returnReason: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  uploadedFileName: string | null;
+  canReview: boolean;
+}
+export interface CreateDocumentRequestRequest {
+  sasid: string;
+  title: string;
+  instructions?: string;
+  dueDate?: string;
+}
