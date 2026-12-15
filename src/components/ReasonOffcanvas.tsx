@@ -1,8 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { EditOffcanvas, FormAlert, ReasonField } from '@mmf/shared';
+import { EditOffcanvas, FormAlert, ReasonField, type ReasonForm, reasonFormSchema } from '@mmf/shared';
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
-import { type ReasonForm, reasonFormSchema } from './schemas';
 
 const FORM_ID = 'reason-form';
 
@@ -18,7 +17,7 @@ export interface ReasonOffcanvasProps {
   onClose: () => void;
 }
 
-/** Confirms an audited action (publish, retire) with the reason the audit log keeps. */
+/** Confirms an audited action (publish, retire, unlock, link) with the reason the audit log keeps. */
 export function ReasonOffcanvas({
   title,
   children,

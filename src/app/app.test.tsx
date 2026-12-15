@@ -21,15 +21,16 @@ async function fillNewUser(
 
 describe('console sign-in and shell', () => {
   it('sends an anonymous user to sign in, then back to the page they asked for', async () => {
-    const { user, router } = renderApp('/work-queue');
+    // A page that is not built yet, so the test needs no API beyond sign-in (the console runs on the live API).
+    const { user, router } = renderApp('/corrections');
 
     await heading('Sign in');
     await user.click(await screen.findByRole('button', { name: /Sign in as Erin Walsh/ }));
 
-    await heading('Work Queue');
-    expect(router.state.location.pathname).toBe('/work-queue');
+    await heading('Profile Corrections');
+    expect(router.state.location.pathname).toBe('/corrections');
     const nav = screen.getByRole('navigation', { name: 'Console' });
-    expect(within(nav).getByRole('link', { name: 'Work Queue' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Profile Corrections' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('signs in with email and password', async () => {

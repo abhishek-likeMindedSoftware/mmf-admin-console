@@ -9,9 +9,12 @@ export const paths = {
 
   overview: '/',
   workQueue: '/work-queue',
+  workItem: (id: string) => `/work-queue/${encodeURIComponent(id)}`,
   students: '/students',
   corrections: '/corrections',
   offerFiles: '/offer-files',
+  offerFile: (id: string, tab?: OfferFileTab) =>
+    `/offer-files/${encodeURIComponent(id)}${tab && tab !== 'overview' ? `/${tab}` : ''}`,
   offers: '/offers',
   claims: '/claims',
   deliveries: '/deliveries',
@@ -40,6 +43,7 @@ export const paths = {
 } as const;
 
 export type ContentType = 'blocks' | 'acknowledgments' | 'consents' | 'email-templates';
+export type OfferFileTab = 'overview' | 'rows' | 'errors' | 'offers' | 'history';
 export type TemplateTab = 'build' | 'preview' | 'versions' | 'history';
 export type RulesPage = 'settings' | 'field-policies' | 'identity-questions' | 'task-templates';
 export type ReferenceSet =

@@ -30,7 +30,7 @@ export { useDocumentTitle } from './hooks/documentTitle';
 export { focusableIn, useFocusTrap } from './hooks/useFocusTrap';
 export { useMediaQuery } from './hooks/useMediaQuery';
 export { readPreference, writePreference } from './storage/preferences';
-export { REASON_MAX, REASON_MIN, reasonSchema } from './validation/reason';
+export { REASON_MAX, REASON_MIN, type ReasonForm, reasonFormSchema, reasonSchema } from './validation/reason';
 export {
   checkForm,
   type FormCheckError,

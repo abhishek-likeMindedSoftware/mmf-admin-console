@@ -178,6 +178,8 @@ export const adminHandlers = [
       institutions,
       terms: termFixtures,
       choiceCategories: choiceCategoryFixtures,
+      // The retired mock has no work queue (live API only); the list is empty so the type still compiles.
+      assignableUsers: [],
     } satisfies ConsoleLookupsDto);
   }),
 

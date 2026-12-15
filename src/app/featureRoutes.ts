@@ -21,7 +21,26 @@ export interface FeatureRoute {
 
 export const featureRoutes: FeatureRoute[] = [
   { paths: ['/'], title: 'Overview', permission: 'overview.view', milestone: 'C10' },
-  { paths: ['/work-queue', '/work-queue/:id'], title: 'Work Queue', permission: 'workQueue.view', milestone: 'C3' },
+  {
+    paths: ['/work-queue'],
+    title: 'Work Queue',
+    permission: 'workQueue.view',
+    milestone: 'C3',
+    lazy: lazyPage(
+      () => import('@/features/work-queue/WorkQueuePage'),
+      (m) => m.WorkQueuePage,
+    ),
+  },
+  {
+    paths: ['/work-queue/:id'],
+    title: 'Work Queue',
+    permission: 'workQueue.view',
+    milestone: 'C3',
+    lazy: lazyPage(
+      () => import('@/features/work-queue/WorkItemPage'),
+      (m) => m.WorkItemPage,
+    ),
+  },
 
   // Admissions Data
   {
@@ -31,10 +50,24 @@ export const featureRoutes: FeatureRoute[] = [
     milestone: 'C7',
   },
   {
-    paths: ['/offer-files', '/offer-files/:id/:tab?'],
+    paths: ['/offer-files'],
     title: 'Offer Files',
     permission: 'offerFiles.manage',
     milestone: 'C5',
+    lazy: lazyPage(
+      () => import('@/features/offer-files/OfferFilesPage'),
+      (m) => m.OfferFilesPage,
+    ),
+  },
+  {
+    paths: ['/offer-files/:id/:tab?'],
+    title: 'Offer Files',
+    permission: 'offerFiles.manage',
+    milestone: 'C5',
+    lazy: lazyPage(
+      () => import('@/features/offer-files/OfferFilePage'),
+      (m) => m.OfferFilePage,
+    ),
   },
   { paths: ['/field-mappings'], title: 'Field Mappings', permission: 'offerFiles.manage', milestone: 'C7' },
   { paths: ['/offers', '/offers/:id'], title: 'Offers', permission: 'students.view', milestone: 'C6' },

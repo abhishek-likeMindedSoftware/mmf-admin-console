@@ -228,6 +228,8 @@ export interface ConsoleLookupsDto {
   institutions: InstitutionRef[];
   terms: TermRef[];
   choiceCategories: ChoiceCategoryDto[];
+  /** Staff who can take work items (Program Administrators and Operations Analysts); empty for other callers. */
+  assignableUsers: UserRef[];
 }
 
 // ---------- profile templates (02-data-model section 12; ProfileFieldType and ProfileRuleSet as in portal plan 8.2) ----------
@@ -519,4 +521,227 @@ export interface PreviewCheckRequest {
 export interface PreviewCheckDto {
   errors: { sectionKey: string; entryId: string | null; questionKey: string; codes: string[] }[];
   calculated: Record<string, ProfileAnswerValue>;
+}
+
+// ---------- offer files (B5, plan 8.2 and 8.3) ----------
+export type OfferFileStatus = 'Received' | 'Validating' | 'Validated' | 'Published' | 'Superseded' | 'Failed';
+export type RecordStatus = 'Valid' | 'Error' | 'Duplicate' | 'Fixed' | 'Loaded';
+export type OfferType = 'DirectAdmission' | 'AdditionalStepRequired';
+export type OfferStatus = 'Available' | 'Claimed' | 'Withdrawn' | 'Expired' | 'Superseded';
+
+/** `GET /console/offer-files`: one row of the Offer Files grid. */
+export interface OfferFileRowDto {
+  id: string;
+  fileName: string;
+  version: number;
+  term: TermRef;
+  status: OfferFileStatus;
+  isCurrent: boolean;
+  totalRows: number;
+  /** Rows that are Valid, Fixed or Loaded. */
+  validRows: number;
+  errorRows: number;
+  duplicateRows: number;
+  /** The display name of the person who uploaded it. */
+  uploadedBy: string;
+  receivedAt: IsoDateTime;
+  validatedAt: IsoDateTime | null;
+  publishedAt: IsoDateTime | null;
+}
+
+export type OfferFileStep = 'Received' | 'Validated' | 'Published';
+
+/** `GET /console/offer-files/{id}`: the file, its timeline, what publishing did and the actions. */
+export interface OfferFileDetailDto extends OfferFileRowDto {
+  timeline: { step: OfferFileStep; at: IsoDateTime | null; by: string | null }[];
+  offersCreated: number;
+  offersUpdated: number;
+  offersSuperseded: number;
+  /** Validate, Reprocess and Publish. */
+  actions: ActionStateDto[];
+}
+
+/** One row of an offer file with its validation result. `rawData` is keyed by the layout's column names. */
+export interface OfferFileRecordDto {
+  id: string;
+  rowNumber: number;
+  status: RecordStatus;
+  sasid: string | null;
+  /** "Last, First" of the matched student; null when the SASID matched no one. */
+  studentName: string | null;
+  institutionCode: string | null;
+  programCode: string | null;
+  offerType: string | null;
+  errorMessages: string[];
+  rawData: Record<string, string>;
+  offerId: string | null;
+}
+
+/** `PUT /console/offer-file-records/{id}`: the corrected row; the API checks it again. */
+export interface FixRecordRequest {
+  rawData: Record<string, string>;
+}
+
+/** `GET /console/offer-files/{id}/publish-preview`: what publishing would do. */
+export interface PublishPreviewDto {
+  toCreate: number;
+  toUpdate: number;
+  toSupersede: number;
+  claimedUnchanged: number;
+  errorRowsRemaining: number;
+  supersedesVersion: number | null;
+}
+
+/** An offer in console lists (the Offers tab of an offer file). */
+export interface ConsoleOfferRowDto {
+  id: string;
+  student: StudentRef;
+  institution: InstitutionRef;
+  programName: string | null;
+  term: TermRef;
+  offerType: OfferType;
+  status: OfferStatus;
+  /** Whole dollars, a sample figure. */
+  estimatedNetCost: number;
+  fileVersion: number;
+  issuedAt: IsoDateTime;
+}
+
+// ---------- work queue and linking (B6, plan 8.2 and 8.3) ----------
+export type WorkItemType =
+  | 'UnmatchedStudent'
+  | 'LockedAccount'
+  | 'OfferFileError'
+  | 'DeliveryFailure'
+  | 'ProfileCorrection'
+  | 'StudentQuestion';
+export type WorkItemStatus = 'New' | 'InProgress' | 'Resolved';
+export type WorkItemPriority = 'Low' | 'Normal' | 'High';
+export type LinkStep = 'FindRecord' | 'VerifyIdentity';
+/** Issued: a question set handed out (answered on the same row); Unlocked: staff cleared a lock. */
+export type LinkResult =
+  'NoMatch' | 'MultipleMatches' | 'Matched' | 'Passed' | 'Failed' | 'Locked' | 'Issued' | 'Unlocked';
+
+/** `GET /console/work-items`: one row of the Work Queue grid. */
+export interface WorkItemRowDto {
+  id: string;
+  /** WQ-1042. */
+  number: string;
+  type: WorkItemType;
+  priority: WorkItemPriority;
+  status: WorkItemStatus;
+  student: StudentRef | null;
+  summary: string;
+  assignedTo: UserRef | null;
+  dueDate: IsoDate;
+  /** Open and due before today (Eastern Time). */
+  isOverdue: boolean;
+  createdAt: IsoDateTime;
+}
+
+/** `GET /console/work-items/counts`: the numbers on the chips, open items only. */
+export interface WorkItemCountsDto {
+  allOpen: number;
+  byType: Partial<Record<WorkItemType, number>>;
+  assignedToMe: number;
+  overdue: number;
+}
+
+/** One linking step attempt. Never holds identity question answers. */
+export interface LinkAttemptDto {
+  id: string;
+  occurredAt: IsoDateTime;
+  accountEmail: string;
+  step: LinkStep;
+  enteredFirstName: string | null;
+  enteredLastName: string | null;
+  enteredDateOfBirth: IsoDate | null;
+  candidate: StudentRef | null;
+  questionCodesAsked: string[];
+  result: LinkResult;
+  failedSetCount: number;
+}
+
+export type WorkItemRelated =
+  | { kind: 'LinkAttempts'; attempts: LinkAttemptDto[] }
+  | { kind: 'OfferFileRecord'; offerFileId: string; fileVersion: number; record: OfferFileRecordDto };
+
+/** A short student card, embedded in a work item. */
+export interface StudentSummaryDto {
+  id: string;
+  displayName: string;
+  sasidLast4: string;
+  highSchool: string;
+  classYear: number;
+  linkStatus: LinkStatus;
+  isUnder18: boolean;
+  offerCount: number;
+  claim: { claimNumber: string; status: ClaimStatus } | null;
+}
+
+/** `GET /console/work-items/{id}`. */
+export interface WorkItemDetailDto extends WorkItemRowDto {
+  related: WorkItemRelated | null;
+  studentSummary: StudentSummaryDto | null;
+  history: AuditEntryDto[];
+  resolutionNote: string | null;
+  resolvedAt: IsoDateTime | null;
+  resolvedBy: string | null;
+  /** AssignToMe, Resolve, Unlock, LinkToStudent, SearchStudents and Fix, as they apply to the item. */
+  actions: ActionStateDto[];
+}
+
+/** A null user assigns the items to the caller. */
+export interface AssignWorkItemsRequest {
+  ids: string[];
+  assignToUserId: string | null;
+}
+
+/** 10 to 1000 characters. */
+export interface ResolveWorkItemRequest {
+  note: string;
+}
+
+/** `GET /console/students/{id}`: the Student 360 header. */
+export interface Student360Dto {
+  id: string;
+  firstName: string;
+  middleName: string | null;
+  lastName: string;
+  preferredName: string | null;
+  sasidLast4: string;
+  dateOfBirth: IsoDate;
+  age: number;
+  isUnder18: boolean;
+  highSchool: string;
+  district: string;
+  classYear: number;
+  linkStatus: LinkStatus;
+  linkedAccountEmail: string | null;
+  linkedAt: IsoDateTime | null;
+  completenessPercent: number;
+  counts: {
+    offers: number;
+    claims: number;
+    openTasks: number;
+    documents: number;
+    openThreads: number;
+    openCorrections: number;
+  };
+  /** Unlock, LinkToStudent and Unlink. */
+  actions: ActionStateDto[];
+}
+
+/** `GET /console/students/{id}/linking`: the Linking tab. */
+export interface StudentLinkingTabDto {
+  linkStatus: LinkStatus;
+  linkedAccountEmail: string | null;
+  failedSetCount: number;
+  attempts: LinkAttemptDto[];
+}
+
+/** Links the record to the account of one of its sign-in attempts. */
+export interface LinkStudentRequest {
+  linkAttemptId: string;
+  reason: string;
 }

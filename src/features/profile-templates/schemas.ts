@@ -191,5 +191,4 @@ export const questionSchemaFor = (context: () => QuestionSchemaContext) =>
     }
   });
 
-export const reasonFormSchema = z.object({ reason: reasonSchema });
-export type ReasonForm = z.infer<typeof reasonFormSchema>;
+export { type ReasonForm, reasonFormSchema } from '@mmf/shared';

@@ -48,3 +48,23 @@ export const ProfileRoutes = {
   sectionPattern: '/console/profile-sections/:id',
   questionPattern: '/console/profile-questions/:id',
 } as const;
+
+/** Admissions Data > Offer Files (DHE_CONSOLE_PLAN.md section 8.3). Grids are DataGrid resources under /console. */
+export const OfferFileRoutes = {
+  files: '/console/offer-files',
+  file: (id: string) => `/console/offer-files/${encodeURIComponent(id)}`,
+  fileAction: (id: string, action: 'validate' | 'reprocess' | 'publish' | 'publish-preview' | 'history') =>
+    `/console/offer-files/${encodeURIComponent(id)}/${action}`,
+  record: (id: string) => `/console/offer-file-records/${encodeURIComponent(id)}`,
+} as const;
+
+/** The Work Queue and the staff linking actions on a student (DHE_CONSOLE_PLAN.md section 8.3). */
+export const WorkQueueRoutes = {
+  counts: '/console/work-items/counts',
+  item: (id: string) => `/console/work-items/${encodeURIComponent(id)}`,
+  assign: '/console/work-items/assign',
+  resolve: (id: string) => `/console/work-items/${encodeURIComponent(id)}/resolve`,
+  student: (id: string) => `/console/students/${encodeURIComponent(id)}`,
+  studentAction: (id: string, action: 'linking' | 'unlock' | 'link' | 'unlink') =>
+    `/console/students/${encodeURIComponent(id)}/${action}`,
+} as const;

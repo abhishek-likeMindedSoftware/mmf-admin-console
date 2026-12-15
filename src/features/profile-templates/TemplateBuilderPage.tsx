@@ -22,10 +22,10 @@ import {
   useUpdateProfileTemplateMutation,
 } from '@/api/profileTemplatesApi';
 import { paths, type TemplateTab } from '@/app/paths';
+import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
 import { HistoryTab } from './HistoryTab';
 import { audienceLabels, collegeLabel, purposeLabels, termLabel } from './labels';
 import { QuestionOffcanvas } from './QuestionOffcanvas';
-import { ReasonOffcanvas } from './ReasonOffcanvas';
 import { SectionOffcanvas } from './SectionOffcanvas';
 import { SectionPanel } from './SectionPanel';
 import { TemplateOffcanvas } from './TemplateOffcanvas';

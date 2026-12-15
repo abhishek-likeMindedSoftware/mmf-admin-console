@@ -9,6 +9,18 @@ import { apiClient } from './client';
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: createAxiosBaseQuery(apiClient.http),
-  tagTypes: ['Me', 'Personas', 'Users', 'Roles', 'Lookups', 'ProfileTemplates', 'ProfileLibrary', 'Grid'],
+  tagTypes: [
+    'Me',
+    'Personas',
+    'Users',
+    'Roles',
+    'Lookups',
+    'ProfileTemplates',
+    'ProfileLibrary',
+    'Grid',
+    'OfferFiles',
+    'WorkItems',
+    'Students',
+  ],
   endpoints: () => ({}),
 });
