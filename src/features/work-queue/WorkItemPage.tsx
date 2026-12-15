@@ -7,7 +7,6 @@ import {
   PriorityBadge,
   SectionCard,
   StatusBadge,
-  type LinkAttemptDto,
   type OfferFileRecordDto,
   type WorkItemDetailDto,
   formatDate,
@@ -20,6 +19,7 @@ import { paths } from '@/app/paths';
 import { AuditTable } from '@/components/AuditTable';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
 import { FixRecordOffcanvas } from '@/features/offer-files/FixRecordOffcanvas';
+import { AttemptsTable } from './AttemptsTable';
 import { LinkOffcanvas } from './LinkOffcanvas';
 import { ResolveOffcanvas } from './ResolveOffcanvas';
 import { WORK_ITEM_TYPE_LABELS, findAction } from './workQueue';
@@ -182,7 +182,7 @@ function WorkItem({ item }: { item: WorkItemDetailDto }) {
                     )}
                   </dd>
                 </dl>
-                <Link className="btn btn-outline-primary btn-sm mt-3" to={`${paths.students}/${item.studentSummary.id}`}>
+                <Link className="btn btn-outline-primary btn-sm mt-3" to={paths.student(item.studentSummary.id)}>
                   Open the student
                 </Link>
               </>
@@ -229,69 +229,6 @@ function WorkItem({ item }: { item: WorkItemDetailDto }) {
         <FixRecordOffcanvas offerFileId={record.offerFileId} record={record.record} onClose={close} />
       )}
     </>
-  );
-}
-
-function AttemptsTable({ attempts }: { attempts: LinkAttemptDto[] }) {
-  if (attempts.length === 0) return <p className="text-secondary mb-0">No attempts recorded.</p>;
-  return (
-    <div className="table-responsive">
-      <table className="table align-middle mb-0">
-        <caption className="visually-hidden">Sign-in attempts</caption>
-        <thead>
-          <tr>
-            <th scope="col">When</th>
-            <th scope="col">Step</th>
-            <th scope="col">Entered</th>
-            <th scope="col">Record found</th>
-            <th scope="col">Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {attempts.map((attempt) => (
-            <tr key={attempt.id}>
-              <td className="small text-nowrap">
-                <DateText value={attempt.occurredAt} />
-                <span className="d-block text-secondary">{attempt.accountEmail}</span>
-              </td>
-              <td>{attempt.step === 'FindRecord' ? 'Find record' : 'Identity questions'}</td>
-              <td className="small">
-                {attempt.step === 'FindRecord' ? (
-                  <>
-                    {[attempt.enteredFirstName, attempt.enteredLastName].filter(Boolean).join(' ')}
-                    {attempt.enteredDateOfBirth && (
-                      <span className="d-block text-secondary">Born {formatDate(attempt.enteredDateOfBirth)}</span>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-secondary">
-                    {attempt.questionCodesAsked.length > 0
-                      ? `${String(attempt.questionCodesAsked.length)} questions`
-                      : 'None'}
-                  </span>
-                )}
-              </td>
-              <td className="small">
-                {attempt.candidate ? (
-                  <>
-                    {attempt.candidate.displayName}
-                    <span className="d-block text-secondary">SASID ending {attempt.candidate.sasidLast4}</span>
-                  </>
-                ) : (
-                  <span className="text-secondary">None</span>
-                )}
-              </td>
-              <td>
-                <StatusBadge status={attempt.result} />
-                {attempt.failedSetCount > 0 && (
-                  <span className="d-block small text-secondary">{attempt.failedSetCount} failed sets</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

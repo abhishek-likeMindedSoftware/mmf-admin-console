@@ -154,12 +154,12 @@ describe('console sign-in and shell', () => {
 
   it('marks one menu item as the current page', async () => {
     signedInAs('erin.walsh@example.org');
-    renderApp('/reference/institutions');
+    renderApp('/rules/settings');
 
-    await heading('Reference Data');
+    await heading('Program Settings');
     const nav = screen.getByRole('navigation', { name: 'Console' });
-    expect(within(nav).getByRole('link', { name: 'Institutions' })).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).getByRole('link', { name: 'Reference Data' })).not.toHaveAttribute('aria-current');
+    expect(within(nav).getByRole('link', { name: 'Program Settings' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Content & Rules' })).not.toHaveAttribute('aria-current');
   });
 
   it('closes and opens a menu group', async () => {

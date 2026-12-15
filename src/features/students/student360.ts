@@ -1,0 +1,72 @@
+import { type StudentContactDto, type UpdateStudentContactRequest, reasonSchema } from '@mmf/shared';
+import { z } from 'zod';
+import type { StudentTab } from '@/app/paths';
+import { EMAIL_MAX, PHONE_MAX, PHONE_PATTERN } from '@/features/auth/schemas';
+
+/** The column limits the API checks (StudentContactLimits). */
+export const PREFERRED_NAME_MAX = 60;
+
+/** The Student 360 tabs in the plan's order (DHE_CONSOLE_PLAN.md section 11, C4) that are built so far. */
+export const STUDENT_TABS: { value: StudentTab; label: string }[] = [
+  { value: 'profile', label: 'Profile' },
+  { value: 'offers', label: 'Offers' },
+  { value: 'claims', label: 'Claims' },
+  { value: 'linking', label: 'Linking' },
+  { value: 'guardians', label: 'Guardians' },
+  { value: 'history', label: 'History' },
+];
+
+export const isStudentTab = (value: string | undefined): value is StudentTab =>
+  STUDENT_TABS.some((tab) => tab.value === value);
+
+/** The name staff call the student: preferred name (when different) then legal name. */
+export function studentHeading(student: { firstName: string; lastName: string; preferredName: string | null }) {
+  const legal = `${student.firstName} ${student.lastName}`;
+  return student.preferredName && student.preferredName !== student.firstName
+    ? `${student.preferredName} ${student.lastName} (${legal})`
+    : legal;
+}
+
+export const contactSchema = z.object({
+  preferredName: z.string().trim().max(PREFERRED_NAME_MAX, `Use ${PREFERRED_NAME_MAX} characters or fewer.`),
+  email: z
+    .string()
+    .trim()
+    .max(EMAIL_MAX, `Use ${EMAIL_MAX} characters or fewer.`)
+    .refine((value) => value === '' || z.email().safeParse(value).success, 'Enter an email like name@example.org.'),
+  mobilePhone: z
+    .string()
+    .trim()
+    .max(PHONE_MAX, `Use ${PHONE_MAX} characters or fewer.`)
+    .refine((value) => value === '' || PHONE_PATTERN.test(value), 'Enter a phone number like 617-555-0100.'),
+  smsOptIn: z.boolean(),
+  preferredLanguage: z.string().min(1, 'Choose a language.'),
+  reason: reasonSchema,
+});
+export type ContactForm = z.infer<typeof contactSchema>;
+
+export const contactFormValues = (contact: StudentContactDto): ContactForm => ({
+  preferredName: contact.preferredName ?? '',
+  email: contact.email ?? '',
+  mobilePhone: contact.mobilePhone ?? '',
+  smsOptIn: contact.smsOptIn,
+  preferredLanguage: contact.preferredLanguage,
+  reason: '',
+});
+
+/** Empty text clears the field; text messages need a mobile phone (the API applies the same rule). */
+export function toContactRequest(form: ContactForm): UpdateStudentContactRequest {
+  const text = (value: string) => (value.trim() === '' ? null : value.trim());
+  const mobilePhone = text(form.mobilePhone);
+  return {
+    preferredName: text(form.preferredName),
+    email: text(form.email),
+    mobilePhone,
+    smsOptIn: form.smsOptIn && mobilePhone !== null,
+    preferredLanguage: form.preferredLanguage,
+    reason: form.reason.trim(),
+  };
+}
+
+/** How many pages a paged list has (at least one, so the pager always reads "Page 1 of 1"). */
+export const pageCount = (totalCount: number, pageSize: number) => Math.max(1, Math.ceil(totalCount / Math.max(pageSize, 1)));

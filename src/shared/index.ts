@@ -25,10 +25,13 @@ export { ErrorMessagesProvider } from './errors/ErrorMessagesProvider';
 export {
   EASTERN_TIME_ZONE,
   easternToday,
+  easternToUtc,
   formatDate,
   formatDateTime,
   formatTypedUsDate,
   isoToUsDate,
+  isTime,
+  toEasternParts,
   US_DATE_PLACEHOLDER,
   usDateToIso,
 } from './format/dates';

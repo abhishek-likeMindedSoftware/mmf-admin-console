@@ -68,3 +68,9 @@ export const WorkQueueRoutes = {
   studentAction: (id: string, action: 'linking' | 'unlock' | 'link' | 'unlink') =>
     `/console/students/${encodeURIComponent(id)}/${action}`,
 } as const;
+
+/** The Student 360 tabs and Edit contact (DHE_CONSOLE_PLAN.md section 8.3). */
+export const StudentRoutes = {
+  tab: (id: string, tab: 'profile' | 'claims' | 'guardians' | 'history' | 'contact') =>
+    `/console/students/${encodeURIComponent(id)}/${tab}`,
+} as const;

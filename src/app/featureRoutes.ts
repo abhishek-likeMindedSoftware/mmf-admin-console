@@ -84,7 +84,16 @@ export const featureRoutes: FeatureRoute[] = [
       (m) => m.StudentsPage,
     ),
   },
-  { paths: ['/students/:id/:tab?'], title: 'Students & Profiles', permission: 'students.view', milestone: 'C4' },
+  {
+    paths: ['/students/:id/:tab?'],
+    title: 'Students & Profiles',
+    permission: 'students.view',
+    milestone: 'C4',
+    lazy: lazyPage(
+      () => import('@/features/students/Student360Page'),
+      (m) => m.Student360Page,
+    ),
+  },
   { paths: ['/corrections'], title: 'Profile Corrections', permission: 'workQueue.view', milestone: 'C4' },
 
   // Institutions and Exchange (Institutions is the reference set below)
@@ -113,10 +122,14 @@ export const featureRoutes: FeatureRoute[] = [
     ),
   },
   {
-    paths: ['/reference/:set', '/reference/:set/:id'],
+    paths: ['/reference/:set'],
     title: 'Reference Data',
     permission: 'reference.view',
     milestone: 'C8',
+    lazy: lazyPage(
+      () => import('@/features/reference/ReferenceSetPage'),
+      (m) => m.ReferenceSetPage,
+    ),
   },
   {
     paths: ['/content-rules'],

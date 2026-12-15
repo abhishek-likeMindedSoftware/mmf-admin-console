@@ -11,6 +11,8 @@ export const paths = {
   workQueue: '/work-queue',
   workItem: (id: string) => `/work-queue/${encodeURIComponent(id)}`,
   students: '/students',
+  student: (id: string, tab?: StudentTab) =>
+    `/students/${encodeURIComponent(id)}${tab && tab !== 'profile' ? `/${tab}` : ''}`,
   corrections: '/corrections',
   offerFiles: '/offer-files',
   offerFile: (id: string, tab?: OfferFileTab) =>
@@ -43,6 +45,7 @@ export const paths = {
 } as const;
 
 export type ContentType = 'blocks' | 'acknowledgments' | 'consents' | 'email-templates';
+export type StudentTab = 'profile' | 'offers' | 'claims' | 'linking' | 'guardians' | 'history';
 export type OfferFileTab = 'overview' | 'rows' | 'errors' | 'offers' | 'history';
 export type TemplateTab = 'build' | 'preview' | 'versions' | 'history';
 export type RulesPage = 'settings' | 'field-policies' | 'identity-questions' | 'task-templates';

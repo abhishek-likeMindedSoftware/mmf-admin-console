@@ -95,7 +95,7 @@ const views: GridView[] = [
 ];
 
 const rowKey = (row: StudentRowDto) => row.id;
-const rowHref = (row: StudentRowDto) => `${paths.students}/${row.id}`;
+const rowHref = (row: StudentRowDto) => paths.student(row.id);
 
 /**
  * `/students` Students & Profiles (plan section 11, C4): every pre-admitted student, searched, filtered and exported on

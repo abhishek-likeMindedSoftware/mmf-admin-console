@@ -1,6 +1,6 @@
 // Console contract types (DHE_CONSOLE_PLAN.md section 8.2). Each milestone adds the types its pages use; the section
 // stays the source of truth, and the mock handlers import from here so TypeScript catches any drift.
-import type { ActorType, IsoDate, IsoDateTime, Paged, Segment } from './types';
+import type { ActorType, IsoDate, IsoDateTime, Paged, Region, Segment } from './types';
 
 // ---------- common ----------
 /** The roles every installation has. Administrators can add more (RoleDto), so a role key is any string. */
@@ -743,5 +743,153 @@ export interface StudentLinkingTabDto {
 /** Links the record to the account of one of its sign-in attempts. */
 export interface LinkStudentRequest {
   linkAttemptId: string;
+  reason: string;
+}
+
+// ---------- Student 360 tabs (DHE_CONSOLE_PLAN.md section 8.3) ----------
+export type HousingInterest = 'OnCampus' | 'Commute' | 'Undecided';
+export type DeliveryStatus = 'Queued' | 'Sent' | 'Delivered' | 'Failed' | 'Acknowledged';
+export type GuardianAccessStatus = 'Invited' | 'Active' | 'Revoked' | 'Expired';
+
+/** The contact fields Edit contact changes, as they are now. */
+export interface StudentContactDto {
+  preferredName: string | null;
+  email: string | null;
+  mobilePhone: string | null;
+  smsOptIn: boolean;
+  preferredLanguage: string;
+}
+
+/** `GET /console/students/{id}/profile` and the result of `PUT .../contact`. */
+export interface StudentProfileTabDto {
+  /** The full SASID, staff only. */
+  sasid: string;
+  /** The resolved student profile template, read only; null when no template is published. */
+  form: ProfileFormDto | null;
+  /** Bound fields staff may change through Edit contact. */
+  staffEditableFields: string[];
+  contact: StudentContactDto;
+}
+
+/** `GET /console/students/{id}/claims`: one claim row. */
+export interface ConsoleClaimRowDto {
+  id: string;
+  claimNumber: string;
+  student: StudentRef;
+  institution: InstitutionRef;
+  programName: string | null;
+  status: ClaimStatus;
+  housingInterest: HousingInterest | null;
+  submittedAt: IsoDateTime | null;
+  deliveryStatus: DeliveryStatus | null;
+}
+
+/** `GET /console/students/{id}/guardians`: one guardian access row. */
+export interface ConsoleGuardianAccessDto {
+  id: string;
+  guardianName: string | null;
+  inviteEmail: string;
+  relationship: string;
+  status: GuardianAccessStatus;
+  canSeeOffers: boolean;
+  canSeeClaimStatus: boolean;
+  canGetReminders: boolean;
+  invitedAt: IsoDateTime | null;
+  acceptedAt: IsoDateTime | null;
+  revokedAt: IsoDateTime | null;
+  /** The guardian's My details answers, read only; null when none. */
+  details: ProfileFormDto | null;
+}
+
+/** `PUT /console/students/{id}/contact`: replaces the contact fields. Empty clears preferred name, email or mobile phone. */
+export interface UpdateStudentContactRequest {
+  preferredName: string | null;
+  email: string | null;
+  mobilePhone: string | null;
+  smsOptIn: boolean;
+  preferredLanguage: string;
+  reason: string;
+}
+
+// ---------- reference data (DHE_CONSOLE_PLAN.md section 8.3 "Settings and reference data") ----------
+export type Credential = 'Certificate' | 'Associate' | 'Bachelor';
+export type ChannelType = 'RestApi' | 'Sftp' | 'Crm';
+
+export interface InstitutionDto {
+  id: string;
+  code: string;
+  name: string;
+  shortName: string;
+  slug: string;
+  segment: Segment;
+  region: Region;
+  city: string;
+  latitude: number;
+  longitude: number;
+  housingAvailable: boolean;
+  isParticipating: boolean;
+  isActive: boolean;
+  websiteUrl: string | null;
+  admissionsEmail: string | null;
+  admissionsPhone: string | null;
+  overview: string | null;
+  highlights: string | null;
+  undergraduateEnrollment: number | null;
+}
+export interface ProgramRefDto {
+  id: string;
+  institutionCode: string;
+  code: string;
+  name: string;
+  credential: Credential;
+  interestAreaCode: string;
+  directAdmissionEligible: boolean;
+  isActive: boolean;
+}
+export interface TermDetailDto {
+  id: string;
+  code: string;
+  name: string;
+  startDate: IsoDate;
+  claimWindowOpensAt: IsoDateTime;
+  claimDeadlineAt: IsoDateTime;
+  changeSelectionDeadlineAt: IsoDateTime | null;
+  isCurrent: boolean;
+}
+export interface HighSchoolDto {
+  id: string;
+  deseOrgCode: string;
+  name: string;
+  district: string;
+  city: string;
+  isActive: boolean;
+}
+export interface InterestAreaDto {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+}
+export interface LookupValueDto {
+  id: string;
+  category: string;
+  code: string;
+  label: string;
+  sortOrder: number;
+  isActive: boolean;
+}
+export interface ChannelDto {
+  id: string;
+  institutionCode: string;
+  channelType: ChannelType;
+  endpointUrl: string | null;
+  /** A key vault secret name only, never a secret. */
+  secretName: string | null;
+  payloadVersion: string;
+  isActive: boolean;
+}
+/** `POST` and `PUT /console/reference/{set}`; the id inside `item` is ignored. */
+export interface SaveReferenceRequest<T> {
+  item: T;
   reason: string;
 }

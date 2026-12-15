@@ -110,3 +110,47 @@ export function formatTypedUsDate(raw: string): string {
   const hasYear = year.length > 0 || parts.length > 2;
   return `${month}${hasDay ? `/${day}` : ''}${hasYear ? `/${year}` : ''}`;
 }
+
+const easternPartsFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: EASTERN_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** The Eastern wall-clock date (yyyy-mm-dd) and time (HH:mm) of an instant. */
+export function toEasternParts(value: IsoDateTime): { date: string; time: string } {
+  const date = parse(value);
+  if (!date) return { date: '', time: '' };
+  const parts = Object.fromEntries(easternPartsFormat.formatToParts(date).map((part) => [part.type, part.value]));
+  return { date: `${parts.year ?? ''}-${parts.month ?? ''}-${parts.day ?? ''}`, time: `${parts.hour ?? ''}:${parts.minute ?? ''}` };
+}
+
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+/** Whether text is a 24-hour time such as 09:00 or 23:59. */
+export const isTime = (value: string): boolean => TIME.test(value);
+
+/**
+ * The UTC instant of an Eastern wall-clock date and time (daylight saving included), as ISO 8601; null when either
+ * part is not valid.
+ */
+export function easternToUtc(date: string, time: string): IsoDateTime | null {
+  if (!isIsoDate(date) || !isTime(time)) return null;
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const wall = Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1, hour ?? 0, minute ?? 0);
+  // The Eastern offset at an instant: the difference between its wall clock and UTC. Checked twice for DST changes.
+  const offsetAt = (instant: number) => {
+    const parts = toEasternParts(new Date(instant).toISOString());
+    const [y, m, d] = parts.date.split('-').map(Number);
+    const [h, mi] = parts.time.split(':').map(Number);
+    return Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1, h ?? 0, mi ?? 0) - instant;
+  };
+  let instant = wall - offsetAt(wall);
+  instant = wall - offsetAt(instant);
+  return new Date(instant).toISOString();
+}
