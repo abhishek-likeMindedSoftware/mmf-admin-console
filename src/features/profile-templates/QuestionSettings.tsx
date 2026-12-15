@@ -3,6 +3,7 @@ import {
   CheckboxField,
   CheckboxGroup,
   CONFIG_LIMITS,
+  DateField,
   DEFAULT_UPLOAD_TYPES,
   KNOWN_FACTS,
   NO_ANSWER_TYPES,
@@ -348,19 +349,35 @@ export function QuestionSettings({ form }: Props) {
         <>
           <div className="row">
             <div className="col-6">
-              <TextField
-                label="Earliest date"
-                type="date"
-                error={e?.minDate?.message}
-                {...register('settings.minDate')}
+              <Controller
+                control={control}
+                name="settings.minDate"
+                render={({ field }) => (
+                  <DateField
+                    label="Earliest date"
+                    error={e?.minDate?.message}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                  />
+                )}
               />
             </div>
             <div className="col-6">
-              <TextField
-                label="Latest date"
-                type="date"
-                error={e?.maxDate?.message}
-                {...register('settings.maxDate')}
+              <Controller
+                control={control}
+                name="settings.maxDate"
+                render={({ field }) => (
+                  <DateField
+                    label="Latest date"
+                    error={e?.maxDate?.message}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    name={field.name}
+                  />
+                )}
               />
             </div>
           </div>

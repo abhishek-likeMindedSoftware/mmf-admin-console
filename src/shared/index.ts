@@ -22,7 +22,16 @@ export { tokenStore } from './auth/tokenStore';
 // Errors, formatting, hooks, storage
 export { type ErrorMessageMap, useErrorMessage } from './errors/errorMessages';
 export { ErrorMessagesProvider } from './errors/ErrorMessagesProvider';
-export { EASTERN_TIME_ZONE, easternToday, formatDate, formatDateTime } from './format/dates';
+export {
+  EASTERN_TIME_ZONE,
+  easternToday,
+  formatDate,
+  formatDateTime,
+  formatTypedUsDate,
+  isoToUsDate,
+  US_DATE_PLACEHOLDER,
+  usDateToIso,
+} from './format/dates';
 export { formatMoney, type MoneyLabel } from './format/money';
 export { formatNumber, humanize, initials, sasidEnding } from './format/text';
 export { DocumentTitleProvider } from './hooks/DocumentTitleProvider';
@@ -91,6 +100,8 @@ export { StatCard, type StatCardProps } from './components/StatCard';
 export { PriorityBadge, StatusBadge, type StatusBadgeProps, ToneBadge } from './components/StatusBadge';
 export { type BadgeTone, type Priority, statusTone } from './components/statusTones';
 export { CheckboxField, type CheckboxFieldProps } from './components/forms/CheckboxField';
+export { DateField, type DateFieldProps } from './components/forms/DateField';
+export { DateInput, type DateInputProps } from './components/forms/DateInput';
 export { CheckboxGroup, type CheckboxGroupProps, type CheckboxOption } from './components/forms/CheckboxGroup';
 export { FormAlert, type FormAlertProps } from './components/forms/FormAlert';
 export { PasswordField, type PasswordFieldProps } from './components/forms/PasswordField';

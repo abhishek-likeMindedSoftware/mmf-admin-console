@@ -1,3 +1,4 @@
+import { DateInput, isIsoDate } from '@mmf/shared';
 import { useEffect, useState } from 'react';
 import type { GridFilter, GridState } from './gridQuery';
 import { filterRowValue, labelFor, setFieldFilters } from './gridFilters';
@@ -56,9 +57,24 @@ export function FilterRowCell<T>({ column, state, onChange, onOpenValues }: Filt
     );
   }
 
+  if (column.filter === 'date') {
+    // Filters only on a whole date (or clears when emptied); a half-typed date waits.
+    return (
+      <DateInput
+        compact
+        aria-label={label}
+        pickerLabel={`Choose a date for ${column.header}`}
+        value={text}
+        onChange={(next) => {
+          if (next === '' || isIsoDate(next)) setText(next);
+        }}
+      />
+    );
+  }
+
   return (
     <input
-      type={column.filter === 'number' ? 'number' : column.filter === 'date' ? 'date' : 'search'}
+      type={column.filter === 'number' ? 'number' : 'search'}
       className="form-control form-control-sm"
       aria-label={label}
       value={text}

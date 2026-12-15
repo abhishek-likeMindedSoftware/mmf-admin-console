@@ -22,6 +22,7 @@ import { answerErrorMessage } from '../profile/messages';
 import { answerFact, isRequiredNow, isShown } from '../profile/rules';
 import { isIsoDate, TEXT_LIMITS, validateAnswer } from '../profile/validate';
 import { AddressInput, type InputProps, MatrixInput, PhoneInput, RankingInput } from './profile/inputs';
+import { DateInput } from './forms/DateInput';
 import { SectionCard } from './SectionCard';
 
 /** A single-choice question with more options than this shows a dropdown when its display is "auto". */
@@ -123,14 +124,13 @@ function QuestionInput(props: InputProps & { facts: Facts }) {
       );
     case 'Date':
       return (
-        <input
+        <DateInput
           {...common}
-          className={control}
-          type="date"
+          className={invalid ? 'is-invalid' : ''}
           min={config.minDate}
           max={config.maxDate}
           value={text}
-          onChange={(event) => textChange(event.target.value)}
+          onChange={textChange}
         />
       );
     case 'Toggle':

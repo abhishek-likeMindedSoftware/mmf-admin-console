@@ -97,3 +97,17 @@ $link-decoration: underline;
   height: 2.5rem;
   font-size: 0.9rem;
 }
+
+// DateInput: the native date input behind the calendar button. It stays rendered (the browser anchors its calendar to
+// it) but is invisible and takes no clicks or focus; the text box beside it is the field.
+.mmf-date-picker {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
