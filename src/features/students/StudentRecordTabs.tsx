@@ -1,8 +1,10 @@
+import { CopyButton } from '@/components/CopyButton';
 import {
   type ConsoleDocumentRequestDto,
   type ConsoleThreadDto,
   type CorrectionDto,
   DateText,
+  EditOffcanvas,
   EmptyState,
   ErrorState,
   LoadingPlaceholder,
@@ -21,10 +23,15 @@ import { downloadStudentDocument } from '@/api/documentRequestsApi';
 import {
   useStudentCorrectionsQuery,
   useStudentMessagesQuery,
+  useStudentNotificationLogEntryQuery,
+  useStudentNotificationLogQuery,
   useStudentTasksDocumentsQuery,
 } from '@/api/studentsApi';
 import { paths } from '@/app/paths';
+import { EmailBodyFrame } from '@/components/EmailBodyFrame';
+import { Pager } from '@/components/Pager';
 import { CorrectionOffcanvas } from '@/features/corrections/CorrectionOffcanvas';
+import { pageCount } from './student360';
 
 // The Student 360 Tasks and documents, Messages and Corrections tabs (DHE_CONSOLE_PLAN.md section 11, C4). Each reads
 // one tab endpoint; opening a tab marks nothing read for the student.
@@ -268,6 +275,171 @@ function ThreadsList({ threads }: { threads: ConsoleThreadDto[] }) {
         );
       })}
     </ul>
+  );
+}
+
+/** The provider name the API logs when emails are written to a folder instead of being sent (Email:Provider = Pickup). */
+const PICKUP_PROVIDER = 'Pickup';
+
+/** Every email the app tried to send about this student, with whether the provider accepted it. */
+export function NotificationLogTab({ studentId }: { studentId: string }) {
+  const [page, setPage] = useState(1);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const log = useStudentNotificationLogQuery({ id: studentId, page });
+  const pages = log.data ? pageCount(log.data.totalCount, log.data.pageSize) : 1;
+  return (
+    <SectionCard
+      title="Notification Log"
+      description="Emails sent about this student, such as link invitations and claim confirmations. Newest first."
+    >
+      {log.isLoading ? (
+        <LoadingPlaceholder label="Loading the notification log" lines={4} />
+      ) : log.error || !log.data ? (
+        <ErrorState error={log.error} onRetry={() => void log.refetch()} />
+      ) : log.data.items.length === 0 ? (
+        <EmptyState title="No emails sent yet" icon="bi-envelope" />
+      ) : (
+        <>
+          <div className="table-responsive">
+            <table className="table align-middle mb-0">
+              <caption className="visually-hidden">Notification log</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Sent</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">To</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {log.data.items.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="small text-nowrap">
+                      <DateText value={entry.sentAt} />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-link p-0 text-start fw-semibold"
+                        aria-haspopup="dialog"
+                        onClick={() => setOpenId(entry.id)}
+                      >
+                        {entry.subject}
+                      </button>
+                      {entry.templateCode && (
+                        <span className="d-block small text-secondary">{humanize(entry.templateCode)}</span>
+                      )}
+                    </td>
+                    <td className="text-break">
+                      {entry.to}
+                      {entry.recipientName && <span className="d-block small text-secondary">{entry.recipientName}</span>}
+                    </td>
+                    <td>
+                      <StatusBadge status={entry.status} />
+                      {entry.errorMessage && <span className="d-block small text-danger text-break">{entry.errorMessage}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager label="Notification log pages" page={page} pages={pages} busy={log.isFetching} onPage={setPage} />
+        </>
+      )}
+      {openId && <NotificationLogDetail studentId={studentId} logId={openId} onClose={() => setOpenId(null)} />}
+    </SectionCard>
+  );
+}
+
+/** One logged email in a side panel: who it went to, whether it was accepted, and the message as sent. */
+function NotificationLogDetail({ studentId, logId, onClose }: { studentId: string; logId: string; onClose: () => void }) {
+  const entry = useStudentNotificationLogEntryQuery({ id: studentId, logId });
+  const item = entry.data;
+  return (
+    <EditOffcanvas
+      open
+      title={item?.subject ?? 'Email'}
+      onClose={onClose}
+      width={720}
+      footer={
+        <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
+          Close
+        </button>
+      }
+    >
+      {entry.isLoading ? (
+        <LoadingPlaceholder label="Loading the email" lines={6} />
+      ) : entry.error || !item ? (
+        <ErrorState error={entry.error} onRetry={() => void entry.refetch()} />
+      ) : (
+        <>
+          {item.status === 'Sent' && item.provider === PICKUP_PROVIDER ? (
+            <div className="alert alert-warning d-flex align-items-center gap-2" role="status">
+              <i className="bi bi-folder2-open" aria-hidden="true" />
+              <span>
+                <strong>Saved, not delivered.</strong> This environment writes emails to a pickup folder on the API server and
+                does not send them to {item.to}.
+              </span>
+            </div>
+          ) : item.status === 'Sent' ? (
+            <div className="alert alert-success d-flex align-items-center gap-2" role="status">
+              <i className="bi bi-check-circle-fill" aria-hidden="true" />
+              <span>
+                <strong>Sent.</strong> The email service accepted this email. It does not confirm the inbox received it.
+              </span>
+            </div>
+          ) : (
+            <div className="alert alert-danger" role="alert">
+              <i className="bi bi-x-octagon-fill me-2" aria-hidden="true" />
+              <strong>Failed.</strong> The email was not sent.
+              {item.errorMessage && <span className="d-block small text-break mt-1">{item.errorMessage}</span>}
+            </div>
+          )}
+          <dl className="row small mb-3">
+            <dt className="col-sm-3 text-secondary">Sent</dt>
+            <dd className="col-sm-9">
+              <DateText value={item.sentAt} />
+            </dd>
+            <dt className="col-sm-3 text-secondary">To</dt>
+            <dd className="col-sm-9 text-break">
+              {item.recipientName ? `${item.recipientName} <${item.to}>` : item.to}
+            </dd>
+            {item.templateCode && (
+              <>
+                <dt className="col-sm-3 text-secondary">Template</dt>
+                <dd className="col-sm-9">
+                  <code>{item.templateCode}</code>
+                </dd>
+              </>
+            )}
+            <dt className="col-sm-3 text-secondary">Sent through</dt>
+            <dd className="col-sm-9">{item.provider}</dd>
+            {item.providerMessageId && (
+              <>
+                <dt className="col-sm-3 text-secondary">Provider message ID</dt>
+                <dd className="col-sm-9 text-break">{item.providerMessageId}</dd>
+              </>
+            )}
+            {item.linkUrl && (
+              <>
+                <dt className="col-sm-3 text-secondary">Link in the email</dt>
+                <dd className="col-sm-9 text-break d-flex align-items-start gap-2">
+                  <span className="flex-grow-1">{item.linkUrl}</span>
+                  <CopyButton value={item.linkUrl} label="Copy the link in the email" />
+                </dd>
+              </>
+            )}
+          </dl>
+          <h3 className="h6">Message</h3>
+          <EmailBodyFrame title={`Email: ${item.subject}`} html={item.bodyHtml} />
+          <p className="small text-secondary mt-2 mb-0">
+            Single-use links are hidden in this saved copy, because the system keeps only a hash of each link and cannot show it
+            again.
+            {item.provider === PICKUP_PROVIDER && ' The working link is in this email\'s .eml file in the API\'s pickup folder.'}
+          </p>
+        </>
+      )}
+    </EditOffcanvas>
   );
 }
 

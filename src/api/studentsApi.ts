@@ -4,6 +4,8 @@ import type {
   ConsoleGuardianAccessDto,
   ConsoleThreadDto,
   CorrectionDto,
+  NotificationLogDetailDto,
+  NotificationLogEntryDto,
   Paged,
   StudentTasksDocumentsTabDto,
   StudentProfileTabDto,
@@ -55,6 +57,15 @@ export const studentsApi = baseApi.injectEndpoints({
       providesTags: ['Students'],
     }),
 
+    studentNotificationLog: build.query<Paged<NotificationLogEntryDto>, { id: string; page: number }>({
+      query: ({ id, page }) => ({ url: StudentRoutes.tab(id, 'notification-log'), params: { page } }),
+      providesTags: ['Students'],
+    }),
+
+    studentNotificationLogEntry: build.query<NotificationLogDetailDto, { id: string; logId: string }>({
+      query: ({ id, logId }) => ({ url: StudentRoutes.notificationLogEntry(id, logId) }),
+    }),
+
     updateStudentContact: build.mutation<StudentProfileTabDto, { id: string; body: UpdateStudentContactRequest }>({
       query: ({ id, body }) => ({ url: StudentRoutes.tab(id, 'contact'), method: 'PUT', body }),
       invalidatesTags: ['Students', STUDENTS_GRID],
@@ -70,5 +81,7 @@ export const {
   useStudentTasksDocumentsQuery,
   useStudentMessagesQuery,
   useStudentHistoryQuery,
+  useStudentNotificationLogQuery,
+  useStudentNotificationLogEntryQuery,
   useUpdateStudentContactMutation,
 } = studentsApi;

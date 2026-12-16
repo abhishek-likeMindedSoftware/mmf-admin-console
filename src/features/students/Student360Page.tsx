@@ -39,19 +39,21 @@ import { type StudentTab, paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
 import { AuditTable } from '@/components/AuditTable';
 import { ConfirmOffcanvas } from '@/components/ConfirmOffcanvas';
+import { Pager } from '@/components/Pager';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
 import { env } from '@/config/env';
 import { DataGrid } from '@/components/grid';
+import { NewDocumentRequestOffcanvas } from '@/features/document-requests/NewDocumentRequestOffcanvas';
 import { offerColumns, offerKey } from '@/features/offer-files/offerColumns';
 import { AttemptsTable } from '@/features/work-queue/AttemptsTable';
 import { LinkOffcanvas } from '@/features/work-queue/LinkOffcanvas';
 import { EditContactOffcanvas } from './EditContactOffcanvas';
 import { findAction } from '@/features/work-queue/workQueue';
-import { CorrectionsTab, MessagesTab, TasksDocumentsTab } from './StudentRecordTabs';
+import { CorrectionsTab, MessagesTab, NotificationLogTab, TasksDocumentsTab } from './StudentRecordTabs';
 import { STUDENT_TABS, isStudentTab, pageCount, portalPreviewUrl, studentHeading } from './student360';
 import { WithdrawClaimOffcanvas } from './WithdrawClaimOffcanvas';
 
-type Panel = 'contact' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview';
+type Panel = 'contact' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview' | 'document';
 
 interface ReasonPanelProps {
   title: string;
@@ -177,6 +179,11 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
                 Edit contact
               </button>
             )}
+            {can('documentRequests.manage') && (
+              <button type="button" className="btn btn-outline-primary" onClick={() => setPanel('document')}>
+                Request a document
+              </button>
+            )}
             {can('students.editContact') && student.linkStatus === 'NotLinked' && (
               <button
                 type="button"
@@ -300,9 +307,21 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
       {tab === 'guardians' && <GuardiansTab studentId={student.id} />}
       {tab === 'tasks' && <TasksDocumentsTab studentId={student.id} />}
       {tab === 'messages' && <MessagesTab studentId={student.id} />}
+      {tab === 'notifications' && <NotificationLogTab studentId={student.id} />}
       {tab === 'corrections' && <CorrectionsTab studentId={student.id} />}
       {tab === 'history' && <HistoryTab studentId={student.id} />}
 
+      {panel === 'document' && (
+        <NewDocumentRequestOffcanvas
+          college={null}
+          student={{ id: student.id, name }}
+          onCreated={() => {
+            close();
+            setNotice('The document request was sent. The student sees it in their checklist.');
+          }}
+          onClose={close}
+        />
+      )}
       {panel === 'contact' && profile.data && (
         <EditContactOffcanvas studentId={student.id} studentName={name} contact={profile.data.contact} onClose={close} />
       )}
@@ -583,29 +602,7 @@ function HistoryTab({ studentId }: { studentId: string }) {
       ) : (
         <>
           <AuditTable entries={history.data.items} caption="Student history" />
-          {pages > 1 && (
-            <nav aria-label="History pages" className="d-flex align-items-center justify-content-end gap-2 mt-3">
-              <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm"
-                disabled={page <= 1 || history.isFetching}
-                onClick={() => setPage((current) => current - 1)}
-              >
-                Newer
-              </button>
-              <span className="small" aria-live="polite">
-                Page {page} of {pages}
-              </span>
-              <button
-                type="button"
-                className="btn btn-outline-secondary btn-sm"
-                disabled={page >= pages || history.isFetching}
-                onClick={() => setPage((current) => current + 1)}
-              >
-                Older
-              </button>
-            </nav>
-          )}
+          <Pager label="History pages" page={page} pages={pages} busy={history.isFetching} onPage={setPage} />
         </>
       )}
     </SectionCard>

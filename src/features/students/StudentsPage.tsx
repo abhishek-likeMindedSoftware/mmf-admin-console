@@ -5,7 +5,8 @@ import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
 import { DataGrid, type GridColumn, type GridToolbarContext, type GridView } from '@/components/grid';
 import { ImportContactsOffcanvas } from './ImportContactsOffcanvas';
-import { SkippedList } from './SkippedList';
+import { ImportStudentsOffcanvas } from './ImportStudentsOffcanvas';
+import { SkippedList } from '@/components/SkippedList';
 
 const columns: GridColumn<StudentRowDto>[] = [
   {
@@ -119,12 +120,16 @@ export function StudentsPage() {
   const can = useCan();
   const messageFor = useErrorMessage();
   const [send, sending] = useSendInvitationsMutation();
-  const [importing, setImporting] = useState<{ refresh: () => void } | null>(null);
+  const [importing, setImporting] = useState<{ kind: 'contacts' | 'students'; refresh: () => void } | null>(null);
   const canInvite = can('students.editContact');
 
   const toolbar = ({ selected, clearSelection, refresh }: GridToolbarContext<StudentRowDto>) => (
     <>
-      <button type="button" className="btn btn-outline-primary" onClick={() => setImporting({ refresh })}>
+      <button type="button" className="btn btn-outline-primary" onClick={() => setImporting({ kind: 'students', refresh })}>
+        <i className="bi bi-upload me-1" aria-hidden="true" />
+        Import Students
+      </button>
+      <button type="button" className="btn btn-outline-primary" onClick={() => setImporting({ kind: 'contacts', refresh })}>
         <i className="bi bi-upload me-1" aria-hidden="true" />
         Import Contacts
       </button>
@@ -173,7 +178,8 @@ export function StudentsPage() {
         searchPlaceholder="Name, SASID last 4 or claim number"
         emptyTitle="No students match"
       />
-      {importing && <ImportContactsOffcanvas onImported={importing.refresh} onClose={() => setImporting(null)} />}
+      {importing?.kind === 'contacts' && <ImportContactsOffcanvas onImported={importing.refresh} onClose={() => setImporting(null)} />}
+      {importing?.kind === 'students' && <ImportStudentsOffcanvas onImported={importing.refresh} onClose={() => setImporting(null)} />}
     </>
   );
 }

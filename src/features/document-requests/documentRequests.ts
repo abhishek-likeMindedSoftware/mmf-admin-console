@@ -20,13 +20,16 @@ export const newRequestSchema = z.object({
   dueDate: z.string().refine((value) => value === '' || ISO_DATE.test(value), 'Enter the date as mm/dd/yyyy.'),
 });
 
+/** The same form for one known student (Student 360): no SASID to enter. */
+export const studentRequestSchema = newRequestSchema.extend({ sasid: z.string() });
+
 export type NewRequestForm = z.infer<typeof newRequestSchema>;
 
 /** The form as the API takes it: the SASID's digits, and empty optional fields left out. */
-export function toCreateRequest(values: NewRequestForm): CreateDocumentRequestRequest {
+export function toCreateRequest(values: NewRequestForm, studentId?: string): CreateDocumentRequestRequest {
   const instructions = values.instructions.trim();
   return {
-    sasid: digits(values.sasid),
+    ...(studentId ? { studentId } : { sasid: digits(values.sasid) }),
     title: values.title.trim(),
     ...(instructions ? { instructions } : {}),
     ...(values.dueDate ? { dueDate: values.dueDate } : {}),

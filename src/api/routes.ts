@@ -52,6 +52,7 @@ export const ProfileRoutes = {
 /** Admissions Data > Offer Files (DHE_CONSOLE_PLAN.md section 8.3). Grids are DataGrid resources under /console. */
 export const OfferFileRoutes = {
   files: '/console/offer-files',
+  template: '/console/offer-files/template',
   file: (id: string) => `/console/offer-files/${encodeURIComponent(id)}`,
   fileAction: (id: string, action: 'validate' | 'reprocess' | 'publish' | 'publish-preview' | 'history') =>
     `/console/offer-files/${encodeURIComponent(id)}/${action}`,
@@ -101,9 +102,20 @@ export const SettingsRoutes = {
 export const StudentRoutes = {
   tab: (
     id: string,
-    tab: 'profile' | 'claims' | 'guardians' | 'history' | 'contact' | 'corrections' | 'tasks-documents' | 'messages',
+    tab:
+      | 'profile'
+      | 'claims'
+      | 'guardians'
+      | 'history'
+      | 'contact'
+      | 'corrections'
+      | 'tasks-documents'
+      | 'messages'
+      | 'notification-log',
   ) =>
     `/console/students/${encodeURIComponent(id)}/${tab}`,
+  notificationLogEntry: (id: string, logId: string) =>
+    `/console/students/${encodeURIComponent(id)}/notification-log/${encodeURIComponent(logId)}`,
 } as const;
 
 /** Profile corrections (Program Administrators and Operations Analysts). */

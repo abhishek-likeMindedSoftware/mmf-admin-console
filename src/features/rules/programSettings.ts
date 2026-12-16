@@ -11,7 +11,7 @@ export const SETTING_LIMITS = {
   findRecordMaxAttempts: { min: 1, max: 10 },
   identityQuestionsPerSet: { min: 2, max: 6 },
   identityMaxFailedSets: { min: 1, max: 10 },
-  inviteExpiryDays: { min: 1, max: 60 },
+  inviteExpiryDays: { min: 1, max: 365 },
   deliveryMaxAttempts: { min: 1, max: 10 },
   uploadMaxMegabytes: { min: 1, max: 25 },
 } as const satisfies Partial<Record<ProgramSettingKey, { min: number; max: number }>>;
@@ -34,7 +34,7 @@ export const SETTING_LABELS: Record<ProgramSettingKey, string> = {
   identityQuestionsPerSet: 'Identity questions per set',
   identityMaxFailedSets: 'Failed sets before the record locks',
   guardianConsentRequiredUnder18: 'Guardian consent needed under 18',
-  inviteExpiryDays: 'Days a guardian invite lasts',
+  inviteExpiryDays: 'Days an invitation link lasts',
   deliveryMaxAttempts: 'Delivery attempts before a work item',
   uploadMaxMegabytes: 'Largest upload (MB)',
   allowedUploadTypes: 'File types students can upload',

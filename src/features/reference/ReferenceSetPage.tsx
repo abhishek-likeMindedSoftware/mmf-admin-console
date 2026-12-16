@@ -5,7 +5,7 @@ import { referenceResource } from '@/api/referenceApi';
 import { paths } from '@/app/paths';
 import type { Access } from '@/auth/permissions';
 import { useCan } from '@/auth/useCan';
-import { DataGrid, type GridColumn } from '@/components/grid';
+import { DataGrid, type GridColumn, type GridToolbarContext } from '@/components/grid';
 import { ReferenceOffcanvas } from './ReferenceOffcanvas';
 import { type ReferenceSetConfig, isReferenceSet, referenceConfigs } from './referenceSets';
 
@@ -40,6 +40,8 @@ export function ReferenceSetView({ config, parent, editPermission }: ReferenceSe
   const canEdit = can(editPermission);
   // undefined: closed; null: adding; a row: editing it.
   const [editing, setEditing] = useState<Row | null | undefined>(undefined);
+  const [importing, setImporting] = useState<{ refresh: () => void } | null>(null);
+  const Importer = config.importer;
 
   const columns = useMemo<GridColumn<Row>[]>(
     () =>
@@ -68,6 +70,13 @@ export function ReferenceSetView({ config, parent, editPermission }: ReferenceSe
     [canEdit, config],
   );
 
+  const importToolbar = ({ refresh }: GridToolbarContext<Row>) => (
+    <button type="button" className="btn btn-outline-primary" onClick={() => setImporting({ refresh })}>
+      <i className="bi bi-upload me-1" aria-hidden="true" />
+      Import {config.title}
+    </button>
+  );
+
   return (
     <>
       <PageHeader
@@ -94,7 +103,9 @@ export function ReferenceSetView({ config, parent, editPermission }: ReferenceSe
         rowKey={rowKey}
         searchPlaceholder={config.searchPlaceholder}
         emptyTitle={`No ${config.title.toLowerCase()} match`}
+        toolbar={canEdit && Importer ? importToolbar : undefined}
       />
+      {importing && Importer && <Importer onImported={importing.refresh} onClose={() => setImporting(null)} />}
       {editing !== undefined && <ReferenceOffcanvas config={config} item={editing} onClose={() => setEditing(undefined)} />}
     </>
   );

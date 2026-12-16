@@ -10,6 +10,8 @@ const views: GridView[] = [
   { key: 'all', label: 'All users', state: {} },
   { key: 'active', label: 'Active', state: { filters: [{ field: 'isActive', op: 'in', values: ['true'] }] } },
   { key: 'inactive', label: 'Deactivated', state: { filters: [{ field: 'isActive', op: 'in', values: ['false'] }] } },
+  { key: 'students', label: 'Students', state: { filters: [{ field: 'roles', op: 'in', values: ['Student'] }] } },
+  { key: 'guardians', label: 'Parents and guardians', state: { filters: [{ field: 'roles', op: 'in', values: ['Guardian'] }] } },
   {
     key: 'college',
     label: 'College users',
@@ -100,28 +102,31 @@ function userColumns(
     },
   ];
   if (onEdit) {
+    // Students and guardians manage their own account in the portal; only console accounts are edited here (the API returns 404 for the rest).
+    const consoleRoleKeys = new Set((roles ?? []).map((role) => role.key));
     columns.push({
       field: 'actions',
       header: 'Actions',
       sortable: false,
       exportFields: [],
       align: 'end',
-      render: (user) => (
-        <button
-          type="button"
-          className="btn btn-outline-primary btn-sm"
-          aria-label={`Edit ${user.displayName}`}
-          onClick={() => onEdit(user)}
-        >
-          Edit
-        </button>
-      ),
+      render: (user) =>
+        user.roles.some((role) => consoleRoleKeys.has(role.key)) ? (
+          <button
+            type="button"
+            className="btn btn-outline-primary btn-sm"
+            aria-label={`Edit ${user.displayName}`}
+            onClick={() => onEdit(user)}
+          >
+            Edit
+          </button>
+        ) : null,
     });
   }
   return columns;
 }
 
-/** `/admin/users` Users (DHE_CONSOLE_PLAN.md section 11): every console account, with add, edit and reset password. */
+/** `/admin/users` Users (DHE_CONSOLE_PLAN.md section 11): every account, with add, edit and reset password for console users. */
 export function UsersPage() {
   const roles = useRolesQuery();
   const lookups = useLookupsQuery();
@@ -137,7 +142,7 @@ export function UsersPage() {
     <>
       <PageHeader
         title="Users"
-        subtitle="Everyone who can sign in to the console, and what their roles let them do."
+        subtitle="Everyone with an account: registered students, parents and guardians, and console users. Console users can be edited here."
         breadcrumbs={[{ label: 'Home', to: paths.overview }, { label: 'Users' }]}
         actions={
           <button type="button" className="btn btn-primary" disabled={!ready} onClick={() => setEditing('new')}>
@@ -148,7 +153,7 @@ export function UsersPage() {
       />
       <DataGrid
         resource={USERS_GRID_RESOURCE}
-        label="Console users"
+        label="Users"
         columns={columns}
         rowKey={rowKey}
         views={views}

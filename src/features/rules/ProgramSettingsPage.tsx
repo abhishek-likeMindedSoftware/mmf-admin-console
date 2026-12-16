@@ -204,7 +204,7 @@ function SettingsForm({ settings, canEdit, onSaved, onEdit }: SettingsFormProps)
         {...register('guardianConsentRequiredUnder18')}
       />
     ),
-    inviteExpiryDays: numberField('inviteExpiryDays', 'Days before an unused invitation link stops working.'),
+    inviteExpiryDays: numberField('inviteExpiryDays', 'Days before an unused invitation link stops working, for student link invitations and guardian invites.'),
     deliveryMaxAttempts: numberField('deliveryMaxAttempts', 'Then the delivery fails and a work item is created.'),
     uploadMaxMegabytes: numberField('uploadMaxMegabytes', 'Megabytes per file.'),
     allowedUploadTypes: (

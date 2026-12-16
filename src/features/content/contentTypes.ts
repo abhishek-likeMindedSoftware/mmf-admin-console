@@ -165,15 +165,4 @@ export function insertMergeField(
   return { text: text.slice(0, from) + token + text.slice(to), cursor: from + token.length };
 }
 
-/**
- * The preview as a whole document for the sandboxed iframe: the server's HTML (values already encoded) with plain
- * styles. The iframe has `sandbox=""`, so nothing in it runs.
- */
-export function previewDocument(html: string): string {
-  return [
-    '<!DOCTYPE html><html><head><meta charset="utf-8">',
-    '<style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1B2733;font-size:16px;',
-    'line-height:1.5;margin:16px;}a{color:#1A4785;}h1,h2,h3{color:#153E5A;}</style>',
-    `</head><body>${html}</body></html>`,
-  ].join('');
-}
+export { previewDocument } from '@/components/emailDocument';

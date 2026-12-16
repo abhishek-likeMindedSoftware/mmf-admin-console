@@ -1,7 +1,9 @@
-import { DateText, type OfferFileRowDto, PageHeader, StatusBadge, formatNumber } from '@mmf/shared';
+import { DateText, FormAlert, type OfferFileRowDto, PageHeader, StatusBadge, formatNumber, useErrorMessage, type ApiError } from '@mmf/shared';
 import { useState } from 'react';
 import { useLookupsQuery } from '@/api/adminApi';
+import { fetchFile, saveFile } from '@/api/fileDownload';
 import { OFFER_FILES_GRID_RESOURCE } from '@/api/offerFilesApi';
+import { OfferFileRoutes } from '@/api/routes';
 import { paths } from '@/app/paths';
 import { DataGrid, type GridColumn, type GridView } from '@/components/grid';
 import { UploadOfferFileOffcanvas } from './UploadOfferFileOffcanvas';
@@ -93,6 +95,17 @@ const rowHref = (file: OfferFileRowDto) => paths.offerFile(file.id);
 export function OfferFilesPage() {
   const lookups = useLookupsQuery();
   const [uploading, setUploading] = useState(false);
+  const [downloadError, setDownloadError] = useState<ApiError | null>(null);
+  const messageFor = useErrorMessage();
+
+  const downloadTemplate = async () => {
+    setDownloadError(null);
+    try {
+      saveFile(await fetchFile(OfferFileRoutes.template, 'offer-file-template.csv'));
+    } catch (failure) {
+      setDownloadError(failure as ApiError);
+    }
+  };
 
   return (
     <>
@@ -101,17 +114,24 @@ export function OfferFilesPage() {
         subtitle="The files colleges send with their offers. Upload, check the rows, then publish to students."
         breadcrumbs={[{ label: 'Home', to: paths.overview }, { label: 'Offer Files' }]}
         actions={
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!lookups.data}
-            onClick={() => setUploading(true)}
-          >
-            <i className="bi bi-upload me-1" aria-hidden="true" />
-            Upload file
-          </button>
+          <>
+            <button type="button" className="btn btn-outline-secondary me-2" onClick={() => void downloadTemplate()}>
+              <i className="bi bi-download me-1" aria-hidden="true" />
+              Download template
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!lookups.data}
+              onClick={() => setUploading(true)}
+            >
+              <i className="bi bi-upload me-1" aria-hidden="true" />
+              Upload file
+            </button>
+          </>
         }
       />
+      <FormAlert message={downloadError ? messageFor(downloadError) : undefined} />
       <DataGrid
         resource={OFFER_FILES_GRID_RESOURCE}
         label="Offer files"

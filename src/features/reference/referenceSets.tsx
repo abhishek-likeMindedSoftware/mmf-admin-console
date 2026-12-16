@@ -17,12 +17,14 @@ import {
   reasonSchema,
   toEasternParts,
 } from '@mmf/shared';
+import type { ComponentType } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import type { ReferenceApiSet } from '@/api/referenceApi';
 import { type ReferenceSet, paths } from '@/app/paths';
 import { type GridColumn, emptyGridState, toSearchParams } from '@/components/grid';
 import { EMAIL_MAX, PHONE_MAX, PHONE_PATTERN } from '@/features/auth/schemas';
+import { ImportInstitutionsOffcanvas } from './ImportInstitutionsOffcanvas';
 
 // The Reference Data screens (DHE_CONSOLE_PLAN.md sections 8.3 and 11, C8): one config per set drives the grid and the
 // add and edit form. The limits and patterns mirror the API's DTO checks (Shared/DTOs/Reference/ReferenceDtos.cs).
@@ -84,6 +86,8 @@ export interface ReferenceSetConfig<T extends { id: string }> {
   warning?: (values: ReferenceFormValues, others: T[]) => string | null;
   /** The name shown in the edit panel title. */
   name: (item: T) => string;
+  /** The panel that fills the set from a spreadsheet; the set has an Import button for those who may edit it. */
+  importer?: ComponentType<{ onImported: () => void; onClose: () => void }>;
 }
 
 export const CODE = { regex: /^[A-Za-z0-9][A-Za-z0-9_-]*$/, message: 'Use letters, numbers, underscores or hyphens, starting with a letter or number.' };
@@ -183,6 +187,7 @@ const easternFields = (name: string, value: string | null): ReferenceFormValues 
 
 export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
   set: 'institutions',
+  importer: ImportInstitutionsOffcanvas,
   title: 'Institutions',
   singular: 'college',
   description: 'The public colleges in the program, their profile in the portal and whether they take part this year.',

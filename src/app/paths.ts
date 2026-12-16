@@ -62,7 +62,7 @@ export const paths = {
 
 export type { ContentType };
 export type StudentTab =
-  'profile' | 'offers' | 'claims' | 'linking' | 'guardians' | 'tasks' | 'messages' | 'corrections' | 'history';
+  'profile' | 'offers' | 'claims' | 'linking' | 'guardians' | 'tasks' | 'messages' | 'notifications' | 'corrections' | 'history';
 export type OfferFileTab = 'overview' | 'rows' | 'errors' | 'offers' | 'history';
 export type DeliveryTab = 'overview' | 'payload' | 'attempts' | 'history';
 export type DataSourceTab = 'runs' | 'mappings';

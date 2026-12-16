@@ -20,6 +20,7 @@ export const STUDENT_TABS: { value: StudentTab; label: string }[] = [
   { value: 'guardians', label: 'Guardians' },
   { value: 'tasks', label: 'Tasks and documents' },
   { value: 'messages', label: 'Messages' },
+  { value: 'notifications', label: 'Notification Log' },
   { value: 'corrections', label: 'Corrections' },
   { value: 'history', label: 'History' },
 ];

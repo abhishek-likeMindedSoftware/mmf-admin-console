@@ -1,11 +1,7 @@
-import { type ApiResponse, toApiError } from '@mmf/shared';
 import { baseApi } from './baseApi';
-import { apiClient } from './client';
+import { type SkippedItem, uploadSpreadsheet } from './importApi';
 
-export interface SkippedItem {
-  name: string;
-  reason: string;
-}
+export type { SkippedItem };
 
 export interface SendInvitationsResult {
   sent: number;
@@ -24,21 +20,14 @@ export const invitationsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     sendInvitations: build.mutation<SendInvitationsResult, string[]>({
       query: (studentIds) => ({ url: '/console/students/link-invitations', method: 'POST', body: { studentIds } }),
+      // The Notification Log tab and the invitation status on the student's record change.
+      invalidatesTags: ['Students'],
     }),
   }),
 });
 
 export const { useSendInvitationsMutation } = invitationsApi;
 
-/** Uploads the contact file (multipart, so it goes through the client directly). Throws an `ApiError`. */
-export async function importContacts(file: File): Promise<ImportContactsResult> {
-  const form = new FormData();
-  form.append('file', file);
-  try {
-    const response = await apiClient.http.post<ApiResponse<ImportContactsResult>>('/console/students/contacts/import', form);
-    if (!response.data.data) throw new Error('The import returned no result.');
-    return response.data.data;
-  } catch (error) {
-    throw toApiError(error);
-  }
-}
+/** Uploads the contact file. Throws an `ApiError`. */
+export const importContacts = (file: File): Promise<ImportContactsResult> =>
+  uploadSpreadsheet<ImportContactsResult>('/console/students/contacts/import', file);

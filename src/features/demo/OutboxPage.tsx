@@ -2,6 +2,7 @@ import { DateText, EditOffcanvas, ErrorState, LoadingPlaceholder, type OutboxIte
 import { useMemo, useState } from 'react';
 import { OUTBOX_GRID_RESOURCE, useOutboxItemQuery } from '@/api/demoApi';
 import { paths } from '@/app/paths';
+import { EmailBodyFrame } from '@/components/EmailBodyFrame';
 import { DataGrid, type GridColumn, type GridView } from '@/components/grid';
 
 const CHANNEL_LABELS: Record<string, string> = { Email: 'Email', Sms: 'Text message' };
@@ -140,8 +141,7 @@ function OutboxMessage({ id, onClose }: { id: string; onClose: () => void }) {
             )}
           </dl>
           {item.html ? (
-            // The stored email as it was sent; sandboxed with no scripts, forms or navigation.
-            <iframe title={`Email: ${item.subject ?? ''}`} srcDoc={item.html} sandbox="" className="w-100 border rounded" style={{ height: 480 }} />
+            <EmailBodyFrame title={`Email: ${item.subject ?? ''}`} html={item.html} />
           ) : (
             <p className="border rounded p-3 mb-0">{item.bodyPreview}</p>
           )}

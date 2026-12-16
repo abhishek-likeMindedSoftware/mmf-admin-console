@@ -89,6 +89,27 @@ export interface AuditEntryDto {
   correlationId: string;
 }
 
+/** One email sent about a student (`GET /console/students/{id}/notification-log`). The body is not sent to the console. */
+export interface NotificationLogEntryDto {
+  id: string;
+  sentAt: IsoDateTime;
+  channel: 'Email' | 'Sms' | 'InApp';
+  to: string;
+  recipientName: string | null;
+  subject: string;
+  templateCode: string | null;
+  provider: string;
+  status: 'Sent' | 'Failed';
+  errorMessage: string | null;
+}
+
+/** `GET /console/students/{id}/notification-log/{logId}`: the email as sent, single-use tokens shown as `hidden`. */
+export interface NotificationLogDetailDto extends NotificationLogEntryDto {
+  providerMessageId: string | null;
+  linkUrl: string | null;
+  bodyHtml: string;
+}
+
 // ---------- auth ----------
 export type ConsoleEnvironment = 'Development' | 'Demo' | 'Test' | 'Production';
 
@@ -1123,7 +1144,10 @@ export interface ConsoleDocumentRequestDetailDto {
   actions: ActionStateDto[];
 }
 export interface CreateDocumentRequestRequest {
-  sasid: string;
+  /** Required unless `studentId` is sent. */
+  sasid?: string;
+  /** Student 360 names the student by id; it wins over `sasid`. */
+  studentId?: string;
   title: string;
   instructions?: string;
   dueDate?: string;

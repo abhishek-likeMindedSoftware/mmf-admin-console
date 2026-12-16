@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { renderApp, signedInAs } from '@/test/renderApp';
 
-const table = () => screen.findByRole('table', { name: 'Console users' });
+const table = () => screen.findByRole('table', { name: 'Users' });
 
 describe('Users grid (shared DataGrid)', () => {
   it('filters by role and college, and searches on the server', async () => {
