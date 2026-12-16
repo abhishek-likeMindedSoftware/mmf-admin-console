@@ -1,7 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  AddressAutocompleteField,
   type ApiError,
   CheckboxField,
+  type LatLngBounds,
+  type LookedUpAddress,
   DateField,
   EditOffcanvas,
   FormAlert,
@@ -12,10 +15,13 @@ import {
   useErrorMessage,
 } from '@mmf/shared';
 import { useMemo } from 'react';
-import { Controller, type FieldPath, useForm } from 'react-hook-form';
+import { Controller, type FieldPath, useForm, useWatch } from 'react-hook-form';
 import { useLookupsQuery } from '@/api/adminApi';
-import { useReferencePickListQuery, useSaveReferenceMutation } from '@/api/referenceApi';
+import { env } from '@/config/env';
+import { useReferencePickListQuery, useReferenceRowsQuery, useSaveReferenceMutation } from '@/api/referenceApi';
 import {
+  type AddressAutofill,
+  COORDINATE_DECIMALS,
   type OptionSource,
   type ReferenceField,
   type ReferenceFormValues,
@@ -24,6 +30,8 @@ import {
 } from './referenceSets';
 
 const FORM_ID = 'reference-item-form';
+/** Massachusetts: address suggestions here come first (the colleges are all in the state). */
+const ADDRESS_BIAS: LatLngBounds = { north: 42.89, south: 41.23, east: -69.92, west: -73.51 };
 
 export interface ReferenceOffcanvasProps<T extends { id: string }> {
   config: ReferenceSetConfig<T>;
@@ -37,8 +45,10 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
   const messageFor = useErrorMessage();
   const isNew = item === null;
   const sources = new Set(config.fields.map((field) => field.source).filter(Boolean));
-  const lookups = useLookupsQuery(undefined, { skip: !sources.has('institutions') && !sources.has('lookupCategories') });
+  const lookups = useLookupsQuery(undefined, { skip: !sources.has('institutions') });
   const interestAreas = useReferencePickListQuery('interest-areas', { skip: !sources.has('interestAreas') });
+  const lookupCategories = useReferencePickListQuery('lookup-categories', { skip: !sources.has('lookupCategories') });
+  const rows = useReferenceRowsQuery(config.set, { skip: !config.warning });
   const [save, saved] = useSaveReferenceMutation();
   const resolver = useMemo(() => zodResolver(referenceSchema(config.fields, config.check)), [config]);
   const {
@@ -46,15 +56,24 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors },
   } = useForm<ReferenceFormValues>({ resolver, defaultValues: { ...config.toForm(item), reason: '' } });
+  const values = useWatch({ control });
+  const others = (rows.data?.items ?? []).filter((row) => row.id !== item?.id) as T[];
+  const warning = config.warning && rows.data ? config.warning(values as ReferenceFormValues, others) : null;
 
   const optionsFor = (source: OptionSource) => {
     switch (source) {
       case 'institutions':
         return (lookups.data?.institutions ?? []).map((i) => ({ value: i.code, label: `${i.shortName} (${i.code})` }));
-      case 'lookupCategories':
-        return (lookups.data?.choiceCategories ?? []).map((c) => ({ value: c.code, label: c.name }));
+      case 'lookupCategories': {
+        // Active lists only, by id; when editing, the value's own list stays listed so the disabled select shows it.
+        const current = item ? config.toForm(item).lookupCategoryId : undefined;
+        return (lookupCategories.data?.items ?? [])
+          .filter((c) => c.isActive !== false || c.id === current)
+          .map((c) => ({ value: c.id, label: c.name }));
+      }
       case 'interestAreas':
         return (interestAreas.data?.items ?? []).map((a) => ({ value: a.code, label: a.name }));
     }
@@ -79,6 +98,21 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
       if (target && messages[0]) setError(target as FieldPath<ReferenceFormValues>, { message: messages[0] });
     }
   });
+
+  /** Fills the fields a chosen address maps to; a part Google did not return leaves its field as it was. */
+  const fillAddress = (autofill: AddressAutofill, address: LookedUpAddress) => {
+    const parts: [string | undefined, string][] = [
+      [autofill.line2, address.line2],
+      [autofill.city, address.city],
+      [autofill.state, address.state],
+      [autofill.postalCode, address.postalCode],
+      [autofill.latitude, address.latitude === null ? '' : address.latitude.toFixed(COORDINATE_DECIMALS)],
+      [autofill.longitude, address.longitude === null ? '' : address.longitude.toFixed(COORDINATE_DECIMALS)],
+    ];
+    for (const [name, value] of parts) {
+      if (name && value) setValue(name, value, { shouldDirty: true, shouldValidate: true });
+    }
+  };
 
   const errorOf = (name: string) => {
     const message = errors[name]?.message;
@@ -119,10 +153,43 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
             )}
           />
         );
+      case 'address':
+        return (
+          <Controller
+            control={control}
+            name={field.name}
+            render={({ field: input }) => (
+              <AddressAutocompleteField
+                {...common}
+                // The "choose it from the list" hint only applies when address lookup is on.
+                hint={env.googleMapsApiKey ? hint : undefined}
+                ref={input.ref}
+                name={input.name}
+                value={typeof input.value === 'string' ? input.value : ''}
+                onChange={input.onChange}
+                onBlur={input.onBlur}
+                onAddressSelected={(address) => fillAddress(field.autofill ?? {}, address)}
+                apiKey={env.googleMapsApiKey}
+                bounds={ADDRESS_BIAS}
+                maxLength={field.maxLength}
+                readOnly={locked}
+              />
+            )}
+          />
+        );
       case 'time':
         return <TextField {...common} inputMode="numeric" placeholder="HH:mm" maxLength={5} {...register(field.name)} />;
       case 'number':
-        return <TextField {...common} inputMode="decimal" readOnly={locked} {...register(field.name)} />;
+        // Phone decimal keypads have no minus key, so a field that takes negative numbers uses the full keyboard.
+        return (
+          <TextField
+            {...common}
+            inputMode={field.min !== undefined && field.min < 0 ? 'text' : 'decimal'}
+            autoComplete="off"
+            readOnly={locked}
+            {...register(field.name)}
+          />
+        );
       case 'text':
         return <TextField {...common} autoComplete="off" readOnly={locked} maxLength={field.maxLength} {...register(field.name)} />;
     }
@@ -145,6 +212,7 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
       }
     >
       <FormAlert message={saved.error ? messageFor(saved.error) : undefined} />
+      <div aria-live="polite">{warning && <p className="alert alert-warning">{warning}</p>}</div>
       <form id={FORM_ID} noValidate onSubmit={(event) => void onSubmit(event)}>
         <div className="row gx-3">
           {config.fields.map((field) => (

@@ -2,7 +2,11 @@ import { easternToUtc, toEasternParts } from '@mmf/shared';
 import {
   channelsConfig,
   highSchoolsConfig,
+  institutionsConfig,
   isReferenceSet,
+  lookupCategoriesConfig,
+  lookupValuesHref,
+  lookupsConfig,
   referenceConfigs,
   referenceSchema,
   termsConfig,
@@ -20,9 +24,10 @@ describe('Eastern time fields', () => {
 });
 
 describe('reference sets', () => {
-  it('knows the seven sets', () => {
-    expect(Object.keys(referenceConfigs)).toHaveLength(7);
+  it('knows the eight sets', () => {
+    expect(Object.keys(referenceConfigs)).toHaveLength(8);
     expect(isReferenceSet('high-schools')).toBe(true);
+    expect(isReferenceSet('lookup-categories')).toBe(true);
     expect(isReferenceSet('toString')).toBe(false);
     expect(isReferenceSet(undefined)).toBe(false);
   });
@@ -34,6 +39,77 @@ describe('reference sets', () => {
     expect(schema.safeParse({ ...valid, deseOrgCode: 'bad code' }).success).toBe(false);
     expect(schema.safeParse({ ...valid, name: '' }).success).toBe(false);
     expect(schema.safeParse({ ...valid, reason: 'short' }).success).toBe(false);
+  });
+
+  it('shows every stored decimal place of a college position', () => {
+    const form = institutionsConfig.toForm({ latitude: 41.989, longitude: -71.006 } as Parameters<typeof institutionsConfig.toForm>[0]);
+    expect(form.latitude).toBe('41.989000');
+    expect(form.longitude).toBe('-71.006000');
+  });
+
+  it('asks a college for a full address with a known state and ZIP code', () => {
+    const schema = referenceSchema(institutionsConfig.fields, institutionsConfig.check);
+    const form = institutionsConfig.toForm(null);
+    expect(form.state).toBe('MA');
+    const valid = {
+      ...form,
+      code: 'SSU',
+      shortName: 'Salem State',
+      name: 'Salem State University',
+      slug: 'salem-state',
+      segment: 'StateUniversity',
+      region: 'Northeast',
+      addressLine1: '352 Lafayette Street',
+      city: 'Salem',
+      postalCode: '01970',
+      latitude: '42.5048',
+      longitude: '-70.8915',
+      reason: REASON,
+    };
+    expect(schema.safeParse(valid).success).toBe(true);
+    expect(schema.safeParse({ ...valid, addressLine1: '' }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, state: '' }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, postalCode: '1970' }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, postalCode: '01970-1234' }).success).toBe(true);
+    expect(schema.safeParse({ ...valid, longitude: '-70.891536' }).success).toBe(true);
+    expect(schema.safeParse({ ...valid, longitude: '-70.8915361' }).success).toBe(false);
+    expect(institutionsConfig.toItem({ ...valid, addressLine2: ' ' })).toMatchObject({ addressLine2: null, state: 'MA', postalCode: '01970' });
+  });
+
+  it('checks a lookup category code the way the API does and never sends the system flag', () => {
+    const schema = referenceSchema(lookupCategoriesConfig.fields, lookupCategoriesConfig.check);
+    const valid = { ...lookupCategoriesConfig.toForm(null), code: 'FavoriteColor', name: 'Favorite colors', reason: REASON };
+    expect(schema.safeParse(valid).success).toBe(true);
+    expect(schema.safeParse({ ...valid, code: 'favoriteColor' }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, code: 'Favorite_Color' }).success).toBe(false);
+    expect(lookupCategoriesConfig.toItem(valid)).not.toHaveProperty('isSystem');
+  });
+
+  it('saves a lookup value with its list id, never the read-only code or name', () => {
+    const value = {
+      id: 'v1',
+      lookupCategoryId: 'c1',
+      category: 'Relationship',
+      categoryName: 'Relationships',
+      code: 'Aunt',
+      label: 'Aunt',
+      sortOrder: 9,
+      isActive: true,
+    };
+    expect(lookupsConfig.toItem(lookupsConfig.toForm(value))).toEqual({
+      lookupCategoryId: 'c1',
+      code: 'Aunt',
+      label: 'Aunt',
+      sortOrder: 9,
+      isActive: true,
+    });
+    expect(lookupsConfig.fields.find((field) => field.name === 'lookupCategoryId')?.lockedOnEdit).toBe(true);
+  });
+
+  it('links a lookup category to its values', () => {
+    const url = new URL(lookupValuesHref('SupportNeeds'), 'https://console.test');
+    expect(url.pathname).toBe('/reference/lookups');
+    expect(url.searchParams.getAll('filter')).toEqual(['category:eq:SupportNeeds']);
   });
 
   it('round-trips a term through its Eastern date and time fields', () => {

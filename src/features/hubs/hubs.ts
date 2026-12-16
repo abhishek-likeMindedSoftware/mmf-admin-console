@@ -158,10 +158,17 @@ export const referenceDataHub: HubSection[] = [
         permission: 'reference.view',
       },
       {
+        label: 'Lookup Categories',
+        to: paths.reference('lookup-categories'),
+        icon: 'bi-card-list',
+        description: 'The pick lists themselves. Add a new list here before adding its values.',
+        permission: 'reference.view',
+      },
+      {
         label: 'Lookups',
         to: paths.reference('lookups'),
         icon: 'bi-list-ul',
-        description: 'Choice lists used by profile questions and forms.',
+        description: 'The values in each pick list, used by profile questions and forms.',
         permission: 'reference.view',
       },
       {

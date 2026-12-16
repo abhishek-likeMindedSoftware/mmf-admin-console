@@ -6,6 +6,7 @@ interface ImportMetaEnv {
   readonly VITE_PORTAL_URL: string;
   readonly VITE_DEMO: 'true' | 'false';
   readonly VITE_MOCK_LATENCY_MS: string;
+  readonly VITE_GOOGLE_MAPS_API_KEY?: string;
 }
 
 interface ImportMeta {

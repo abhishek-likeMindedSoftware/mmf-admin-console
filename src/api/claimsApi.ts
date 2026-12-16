@@ -1,4 +1,4 @@
-import type { ConsoleClaimDetailDto } from '@mmf/shared';
+import type { ConsoleClaimDetailDto, WithdrawOnBehalfRequest } from '@mmf/shared';
 import { baseApi } from './baseApi';
 import { ClaimRoutes } from './routes';
 
@@ -21,7 +21,19 @@ export const claimsApi = baseApi.injectEndpoints({
         { type: 'Grid', id: 'students' },
       ],
     }),
+
+    /** A Program Administrator withdraws the claim for the student: the claim, the student's record and both grids change. */
+    withdrawClaim: build.mutation<ConsoleClaimDetailDto, { claimNumber: string; body: WithdrawOnBehalfRequest }>({
+      query: ({ claimNumber, body }) => ({ url: ClaimRoutes.withdraw(claimNumber), method: 'POST', body }),
+      invalidatesTags: (_result, _error, { claimNumber }) => [
+        { type: 'Claims', id: claimNumber },
+        'Students',
+        'Offers',
+        { type: 'Grid', id: CLAIMS_GRID_RESOURCE },
+        { type: 'Grid', id: 'students' },
+      ],
+    }),
   }),
 });
 
-export const { useConsoleClaimQuery, useAcknowledgeClaimMutation } = claimsApi;
+export const { useConsoleClaimQuery, useAcknowledgeClaimMutation, useWithdrawClaimMutation } = claimsApi;

@@ -8,6 +8,9 @@ const schema = z.object({
   VITE_PORTAL_URL: z.url(),
   VITE_DEMO: z.enum(['true', 'false']).default('false'),
   VITE_MOCK_LATENCY_MS: z.coerce.number().int().min(0).default(0),
+  // A Google Maps browser key, restricted by HTTP referrer to the console's addresses and to Places API (New). Optional:
+  // without it, address fields are plain text inputs.
+  VITE_GOOGLE_MAPS_API_KEY: z.string().trim().optional(),
 });
 
 const parsed = schema.safeParse(import.meta.env);
@@ -25,6 +28,8 @@ export const env = {
   /** Shows persona buttons and the Demo menu; the API must also allow demo (Demo:Enabled). */
   demo: parsed.data.VITE_DEMO === 'true',
   mockLatencyMs: parsed.data.VITE_MOCK_LATENCY_MS,
+  /** Turns on address lookup in address fields; undefined when not set. */
+  googleMapsApiKey: parsed.data.VITE_GOOGLE_MAPS_API_KEY || undefined,
 } as const;
 
 /** The app's name: browser tab titles end with it. */

@@ -4,10 +4,12 @@ import {
   type HighSchoolDto,
   type InstitutionDto,
   type InterestAreaDto,
+  type LookupCategoryDto,
   type LookupValueDto,
   type ProgramRefDto,
   StatusBadge,
   type TermDetailDto,
+  US_STATES,
   easternToUtc,
   humanize,
   isIsoDate,
@@ -15,16 +17,18 @@ import {
   reasonSchema,
   toEasternParts,
 } from '@mmf/shared';
+import { Link } from 'react-router';
 import { z } from 'zod';
-import type { ReferenceSet } from '@/app/paths';
-import type { GridColumn } from '@/components/grid';
+import type { ReferenceApiSet } from '@/api/referenceApi';
+import { type ReferenceSet, paths } from '@/app/paths';
+import { type GridColumn, emptyGridState, toSearchParams } from '@/components/grid';
 import { EMAIL_MAX, PHONE_MAX, PHONE_PATTERN } from '@/features/auth/schemas';
 
 // The Reference Data screens (DHE_CONSOLE_PLAN.md sections 8.3 and 11, C8): one config per set drives the grid and the
 // add and edit form. The limits and patterns mirror the API's DTO checks (Shared/DTOs/Reference/ReferenceDtos.cs).
 
-export type FieldKind = 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'date' | 'time';
-/** Pick lists that come from the API: colleges, interest areas and lookup lists. */
+export type FieldKind = 'text' | 'textarea' | 'number' | 'checkbox' | 'select' | 'date' | 'time' | 'address';
+/** Pick lists that come from the API: colleges, interest areas and lookup lists (by id). */
 export type OptionSource = 'institutions' | 'interestAreas' | 'lookupCategories';
 
 export interface ReferenceField {
@@ -45,12 +49,26 @@ export interface ReferenceField {
   hint?: string;
   /** Two short fields share a row. */
   half?: boolean;
+  /** For a `number` field: the digits after the decimal point the API keeps. The form refuses more. */
+  decimals?: number;
+  /** For an `address` field (a street address with Google lookup): the form fields a chosen address fills. */
+  autofill?: AddressAutofill;
+}
+
+/** The form field names a looked-up address fills, by address part. */
+export interface AddressAutofill {
+  line2?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
+  latitude?: string;
+  longitude?: string;
 }
 
 export type ReferenceFormValues = Record<string, string | boolean>;
 
 export interface ReferenceSetConfig<T extends { id: string }> {
-  set: ReferenceSet;
+  set: ReferenceApiSet;
   title: string;
   /** "college", for "Add college" and "Edit college". */
   singular: string;
@@ -62,11 +80,18 @@ export interface ReferenceSetConfig<T extends { id: string }> {
   toItem: (values: ReferenceFormValues) => object;
   /** A check across fields; returns the field and message that fail. */
   check?: (values: ReferenceFormValues) => { field: string; message: string } | null;
+  /** A warning about the save across the set's other rows (the form loads every row when this is set); null when none. */
+  warning?: (values: ReferenceFormValues, others: T[]) => string | null;
   /** The name shown in the edit panel title. */
   name: (item: T) => string;
 }
 
-const CODE = { regex: /^[A-Za-z0-9][A-Za-z0-9_-]*$/, message: 'Use letters, numbers, underscores or hyphens, starting with a letter or number.' };
+export const CODE = { regex: /^[A-Za-z0-9][A-Za-z0-9_-]*$/, message: 'Use letters, numbers, underscores or hyphens, starting with a letter or number.' };
+/** Lookup category codes (ReferenceFieldRules.LookupCategoryCodePattern). */
+const CATEGORY_CODE = {
+  regex: /^[A-Z][A-Za-z0-9]*$/,
+  message: 'Use letters and numbers with no spaces, starting with a capital letter, such as SupportNeeds.',
+};
 const SLUG = { regex: /^[a-z0-9]+(-[a-z0-9]+)*$/, message: 'Use lowercase letters and numbers separated by single hyphens.' };
 const SECRET_NAME = {
   regex: /^[A-Za-z0-9-]+$/,
@@ -75,6 +100,15 @@ const SECRET_NAME = {
 const PHONE = { regex: PHONE_PATTERN, message: 'Enter a phone number like 617-555-0100.' };
 const URL_PATTERN = { regex: /^https?:\/\/\S+$/, message: 'Enter the full address, starting with https://.' };
 const EMAIL = { regex: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Enter an email like name@example.org.' };
+/** ReferenceFieldRules.PostalCodePattern. */
+const POSTAL_CODE = { regex: /^\d{5}(-\d{4})?$/, message: 'Enter a 5-digit ZIP code, such as 01970, or ZIP+4.' };
+const ADDRESS_LINE_MAX = 120;
+/** Latitude and longitude are stored with 6 decimal places (decimal(9,6), ReferenceFieldRules.CoordinateDecimals). */
+export const COORDINATE_DECIMALS = 6;
+const COORDINATE_HINT = `Up to ${String(COORDINATE_DECIMALS)} decimal places. Longitude is negative in Massachusetts.`;
+const STATES = US_STATES.map((code) => ({ value: code, label: code }));
+/** New colleges are in Massachusetts unless DHE says otherwise. */
+const DEFAULT_STATE = 'MA';
 
 const SEGMENTS = [
   { value: 'CommunityCollege', label: 'Community college' },
@@ -89,13 +123,13 @@ const CHANNEL_TYPES = [
   { value: 'Crm', label: 'CRM' },
 ] as const;
 
-const text = (value: ReferenceFormValues[string] | undefined) => (typeof value === 'string' ? value.trim() : '');
-const optional = (value: ReferenceFormValues[string] | undefined) => text(value) || null;
-const flag = (value: ReferenceFormValues[string] | undefined) => value === true;
-const number = (value: ReferenceFormValues[string] | undefined) => Number(text(value));
-const optionalNumber = (value: ReferenceFormValues[string] | undefined) => (text(value) === '' ? null : Number(text(value)));
+export const text = (value: ReferenceFormValues[string] | undefined) => (typeof value === 'string' ? value.trim() : '');
+export const optional = (value: ReferenceFormValues[string] | undefined) => text(value) || null;
+export const flag = (value: ReferenceFormValues[string] | undefined) => value === true;
+export const number = (value: ReferenceFormValues[string] | undefined) => Number(text(value));
+export const optionalNumber = (value: ReferenceFormValues[string] | undefined) => (text(value) === '' ? null : Number(text(value)));
 
-const activeColumn = <T extends { isActive: boolean }>(): GridColumn<T> => ({
+export const activeColumn = <T extends { isActive: boolean }>(): GridColumn<T> => ({
   field: 'isActive',
   header: 'Active',
   value: (row) => String(row.isActive),
@@ -105,7 +139,7 @@ const activeColumn = <T extends { isActive: boolean }>(): GridColumn<T> => ({
   groupable: true,
 });
 
-const yesNoColumn = <T,>(field: string, header: string, read: (row: T) => boolean): GridColumn<T> => ({
+export const yesNoColumn = <T,>(field: string, header: string, read: (row: T) => boolean): GridColumn<T> => ({
   field,
   header,
   value: (row) => String(read(row)),
@@ -114,7 +148,7 @@ const yesNoColumn = <T,>(field: string, header: string, read: (row: T) => boolea
   filter: 'values',
 });
 
-const enumColumn = <T,>(field: string, header: string, read: (row: T) => string): GridColumn<T> => ({
+export const enumColumn = <T,>(field: string, header: string, read: (row: T) => string): GridColumn<T> => ({
   field,
   header,
   value: read,
@@ -125,7 +159,7 @@ const enumColumn = <T,>(field: string, header: string, read: (row: T) => string)
 });
 
 /** A code column filtered by its values (colleges, interest areas). */
-const codeColumn = <T,>(field: string, header: string, read: (row: T) => string): GridColumn<T> => ({
+export const codeColumn = <T,>(field: string, header: string, read: (row: T) => string): GridColumn<T> => ({
   field,
   header,
   value: read,
@@ -133,7 +167,7 @@ const codeColumn = <T,>(field: string, header: string, read: (row: T) => string)
   groupable: true,
 });
 
-const textColumn = <T,>(field: string, header: string, read: (row: T) => string | null, width?: number): GridColumn<T> => ({
+export const textColumn = <T,>(field: string, header: string, read: (row: T) => string | null, width?: number): GridColumn<T> => ({
   field,
   header,
   value: read,
@@ -191,9 +225,31 @@ export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
     },
     { name: 'segment', label: 'Segment', kind: 'select', required: true, options: SEGMENTS, half: true },
     { name: 'region', label: 'Region', kind: 'select', required: true, options: REGIONS, half: true },
+    {
+      name: 'addressLine1',
+      label: 'Address line 1',
+      kind: 'address',
+      required: true,
+      maxLength: ADDRESS_LINE_MAX,
+      hint: 'Start typing the street address, then choose it from the list to fill in the rest.',
+      autofill: { line2: 'addressLine2', city: 'city', state: 'state', postalCode: 'postalCode', latitude: 'latitude', longitude: 'longitude' },
+    },
+    { name: 'addressLine2', label: 'Address line 2', kind: 'text', maxLength: ADDRESS_LINE_MAX, hint: 'Building, suite or unit (optional).' },
     { name: 'city', label: 'City', kind: 'text', required: true, maxLength: 80 },
-    { name: 'latitude', label: 'Latitude', kind: 'number', required: true, min: -90, max: 90, half: true },
-    { name: 'longitude', label: 'Longitude', kind: 'number', required: true, min: -180, max: 180, half: true },
+    { name: 'state', label: 'State', kind: 'select', required: true, options: STATES, half: true },
+    { name: 'postalCode', label: 'ZIP code', kind: 'text', required: true, maxLength: 10, pattern: POSTAL_CODE, half: true },
+    { name: 'latitude', label: 'Latitude', kind: 'number', required: true, min: -90, max: 90, decimals: COORDINATE_DECIMALS, half: true },
+    {
+      name: 'longitude',
+      label: 'Longitude',
+      kind: 'number',
+      required: true,
+      min: -180,
+      max: 180,
+      decimals: COORDINATE_DECIMALS,
+      hint: COORDINATE_HINT,
+      half: true,
+    },
     { name: 'websiteUrl', label: 'Website', kind: 'text', maxLength: 250, pattern: URL_PATTERN },
     { name: 'admissionsEmail', label: 'Admissions email', kind: 'text', maxLength: EMAIL_MAX, pattern: EMAIL, half: true },
     { name: 'admissionsPhone', label: 'Admissions phone', kind: 'text', maxLength: PHONE_MAX, pattern: PHONE, half: true },
@@ -211,9 +267,14 @@ export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
     slug: i?.slug ?? '',
     segment: i?.segment ?? '',
     region: i?.region ?? '',
+    addressLine1: i?.addressLine1 ?? '',
+    addressLine2: i?.addressLine2 ?? '',
     city: i?.city ?? '',
-    latitude: i ? String(i.latitude) : '',
-    longitude: i ? String(i.longitude) : '',
+    state: i ? (i.state ?? '') : DEFAULT_STATE,
+    postalCode: i?.postalCode ?? '',
+    // Every stored decimal place is shown (42.386800, not 42.3868), so the value reads as it is kept.
+    latitude: i ? i.latitude.toFixed(COORDINATE_DECIMALS) : '',
+    longitude: i ? i.longitude.toFixed(COORDINATE_DECIMALS) : '',
     websiteUrl: i?.websiteUrl ?? '',
     admissionsEmail: i?.admissionsEmail ?? '',
     admissionsPhone: i?.admissionsPhone ?? '',
@@ -231,7 +292,11 @@ export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
     slug: text(v.slug),
     segment: text(v.segment),
     region: text(v.region),
+    addressLine1: text(v.addressLine1),
+    addressLine2: optional(v.addressLine2),
     city: text(v.city),
+    state: text(v.state),
+    postalCode: text(v.postalCode),
     latitude: number(v.latitude),
     longitude: number(v.longitude),
     websiteUrl: optional(v.websiteUrl),
@@ -415,21 +480,108 @@ export const interestAreasConfig: ReferenceSetConfig<InterestAreaDto> = {
   name: (a) => a.name,
 };
 
+/**
+ * The Lookups grid filtered to one list, for the "View values" link of a lookup category. It filters on the list's code
+ * (the List code column): unique and fixed, and readable in the filter summary, where the id would not be.
+ */
+export const lookupValuesHref = (code: string) =>
+  `${paths.reference('lookups')}?${toSearchParams(emptyGridState({ filters: [{ field: 'category', op: 'eq', values: [code] }] })).toString()}`;
+
+export const lookupCategoriesConfig: ReferenceSetConfig<LookupCategoryDto> = {
+  set: 'lookup-categories',
+  title: 'Lookup Categories',
+  singular: 'list',
+  description:
+    'The pick lists Lookups and profile choice questions use. Add a list here, then its values in Lookups. System lists, and lists that active questions use, stay active.',
+  searchPlaceholder: 'Code, name or description',
+  columns: [
+    textColumn('code', 'Code', (c) => c.code, 180),
+    textColumn('name', 'Name', (c) => c.name, 220),
+    textColumn('description', 'Description', (c) => c.description, 260),
+    {
+      field: 'valueCount',
+      header: 'Values',
+      value: (c) => c.valueCount,
+      render: (c) => (
+        <>
+          {c.valueCount}
+          <Link className="d-block small" to={lookupValuesHref(c.code)} aria-label={`View values in ${c.name}`}>
+            View values
+          </Link>
+        </>
+      ),
+      filter: 'number',
+      align: 'end',
+    },
+    { field: 'questionCount', header: 'Questions', value: (c) => c.questionCount, filter: 'number', align: 'end' },
+    yesNoColumn('isSystem', 'System', (c) => c.isSystem),
+    activeColumn(),
+    { field: 'sortOrder', header: 'Order', value: (c) => c.sortOrder, filter: 'number', align: 'end' },
+  ],
+  fields: [
+    {
+      name: 'code',
+      label: 'Code',
+      kind: 'text',
+      required: true,
+      maxLength: 40,
+      pattern: CATEGORY_CODE,
+      lockedOnEdit: true,
+      hint: 'Such as SupportNeeds. Values and questions keep the code, so it cannot change later.',
+    },
+    { name: 'name', label: 'Name', kind: 'text', required: true, maxLength: 100, hint: 'Plural, in sentence case, such as Support needs.' },
+    { name: 'description', label: 'Description', kind: 'textarea', maxLength: 300 },
+    { name: 'sortOrder', label: 'Order', kind: 'number', required: true, min: 0, max: 10_000 },
+    {
+      name: 'isActive',
+      label: 'Active',
+      kind: 'checkbox',
+      hint: 'Only active lists can get new values or be chosen for a question.',
+    },
+  ],
+  toForm: (c) => ({
+    code: c?.code ?? '',
+    name: c?.name ?? '',
+    description: c?.description ?? '',
+    sortOrder: c ? String(c.sortOrder) : '0',
+    isActive: c?.isActive ?? true,
+  }),
+  // isSystem is set by the program, never by the form.
+  toItem: (v) => ({
+    code: text(v.code),
+    name: text(v.name),
+    description: optional(v.description),
+    sortOrder: number(v.sortOrder),
+    isActive: flag(v.isActive),
+  }),
+  name: (c) => c.name,
+};
+
 export const lookupsConfig: ReferenceSetConfig<LookupValueDto> = {
   set: 'lookups',
   title: 'Lookups',
   singular: 'value',
-  description: 'The values of each pick list: relationships, languages, priorities, withdraw and correction reasons, and the choice lists of profile questions.',
+  description:
+    'The values of each pick list: relationships, languages, priorities, withdraw and correction reasons, and the choice lists of profile questions. Lists are added in Lookup Categories.',
   searchPlaceholder: 'List, code or label',
   columns: [
-    { ...codeColumn('category', 'List', (v) => v.category), width: 180 },
+    { ...codeColumn('categoryName', 'List', (v) => v.categoryName), valueLabel: (value) => value, width: 200 },
+    { ...codeColumn('category', 'List code', (v) => v.category), width: 160 },
     textColumn('code', 'Code', (v) => v.code, 160),
     textColumn('label', 'Label', (v) => v.label, 240),
     { field: 'sortOrder', header: 'Order', value: (v) => v.sortOrder, filter: 'number', align: 'end' },
     activeColumn(),
   ],
   fields: [
-    { name: 'category', label: 'List', kind: 'select', required: true, source: 'lookupCategories', lockedOnEdit: true },
+    {
+      name: 'lookupCategoryId',
+      label: 'List',
+      kind: 'select',
+      required: true,
+      source: 'lookupCategories',
+      lockedOnEdit: true,
+      hint: 'Active lists from Lookup Categories.',
+    },
     {
       name: 'code',
       label: 'Code',
@@ -445,14 +597,14 @@ export const lookupsConfig: ReferenceSetConfig<LookupValueDto> = {
     { name: 'isActive', label: 'Active', kind: 'checkbox' },
   ],
   toForm: (v) => ({
-    category: v?.category ?? '',
+    lookupCategoryId: v?.lookupCategoryId ?? '',
     code: v?.code ?? '',
     label: v?.label ?? '',
     sortOrder: v ? String(v.sortOrder) : '0',
     isActive: v?.isActive ?? true,
   }),
   toItem: (v) => ({
-    category: text(v.category),
+    lookupCategoryId: text(v.lookupCategoryId),
     code: text(v.code),
     label: text(v.label),
     sortOrder: number(v.sortOrder),
@@ -526,6 +678,7 @@ export const referenceConfigs = {
   terms: termsConfig,
   'high-schools': highSchoolsConfig,
   'interest-areas': interestAreasConfig,
+  'lookup-categories': lookupCategoriesConfig,
   lookups: lookupsConfig,
   channels: channelsConfig,
 } as const satisfies Record<ReferenceSet, ReferenceSetConfig<never>>;
@@ -555,6 +708,8 @@ export function referenceSchema(fields: ReferenceField[], check?: ReferenceSetCo
         if (!Number.isFinite(parsed)) fail('Enter a number.');
         else if ((field.min !== undefined && parsed < field.min) || (field.max !== undefined && parsed > field.max))
           fail(`Enter a number from ${String(field.min ?? '')} to ${String(field.max ?? '')}.`);
+        else if (field.decimals !== undefined && (value.split('.')[1]?.length ?? 0) > field.decimals)
+          fail(`Use up to ${String(field.decimals)} digits after the decimal point.`);
       }
     });
   }

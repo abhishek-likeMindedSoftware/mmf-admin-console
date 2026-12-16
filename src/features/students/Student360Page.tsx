@@ -17,6 +17,7 @@ import {
   humanize,
   useErrorMessage,
 } from '@mmf/shared';
+import { useSendInvitationsMutation } from '@/api/invitationsApi';
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import {
@@ -27,6 +28,8 @@ import {
   useStudentProfileQuery,
 } from '@/api/studentsApi';
 import {
+  usePreviewTokenMutation,
+  useResendConfirmationMutation,
   useStudent360Query,
   useStudentLinkingQuery,
   useUnlinkStudentMutation,
@@ -35,16 +38,20 @@ import {
 import { type StudentTab, paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
 import { AuditTable } from '@/components/AuditTable';
+import { ConfirmOffcanvas } from '@/components/ConfirmOffcanvas';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
+import { env } from '@/config/env';
 import { DataGrid } from '@/components/grid';
 import { offerColumns, offerKey } from '@/features/offer-files/offerColumns';
 import { AttemptsTable } from '@/features/work-queue/AttemptsTable';
 import { LinkOffcanvas } from '@/features/work-queue/LinkOffcanvas';
 import { EditContactOffcanvas } from './EditContactOffcanvas';
 import { findAction } from '@/features/work-queue/workQueue';
-import { STUDENT_TABS, isStudentTab, pageCount, studentHeading } from './student360';
+import { CorrectionsTab, MessagesTab, TasksDocumentsTab } from './StudentRecordTabs';
+import { STUDENT_TABS, isStudentTab, pageCount, portalPreviewUrl, studentHeading } from './student360';
+import { WithdrawClaimOffcanvas } from './WithdrawClaimOffcanvas';
 
-type Panel = 'contact' | 'unlock' | 'link' | 'unlink';
+type Panel = 'contact' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview';
 
 interface ReasonPanelProps {
   title: string;
@@ -59,12 +66,15 @@ interface ReasonPanelProps {
 const TAB_COUNTS: Partial<Record<StudentTab, (student: Student360Dto) => number>> = {
   offers: (student) => student.counts.offers,
   claims: (student) => student.counts.claims,
+  tasks: (student) => student.counts.openTasks,
+  messages: (student) => student.counts.openThreads,
+  corrections: (student) => student.counts.openCorrections,
 };
 
 /** The Offers tab lists one student's offers, so the Student column is left out. */
 const studentOfferColumns = offerColumns.filter((column) => column.field !== 'student.lastName');
 
-/** `/students/:id/:tab?` Student 360 (DHE_CONSOLE_PLAN.md section 11, C4): one student's record, offers, claims, linking, guardians and history. */
+/** `/students/:id/:tab?` Student 360 (DHE_CONSOLE_PLAN.md section 11, C4): one student's record, offers, claims, linking, guardians, tasks, messages, corrections and history. */
 export function Student360Page() {
   const { id = '', tab } = useParams();
   const student = useStudent360Query(id);
@@ -83,7 +93,14 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
   const linking = useStudentLinkingQuery(student.id);
   const [unlock, unlocked] = useUnlockStudentMutation();
   const [unlink, unlinked] = useUnlinkStudentMutation();
-  const close = () => setPanel(null);
+  const [resend, resent] = useResendConfirmationMutation();
+  const [invite, invited] = useSendInvitationsMutation();
+  const [createPreview, preview] = usePreviewTokenMutation();
+  const [notice, setNotice] = useState<string | null>(null);
+  const close = () => {
+    setPanel(null);
+    preview.reset();
+  };
   const name = studentHeading(student);
   const latestAttempt = linking.data?.attempts[0] ?? null;
   const studentRef = {
@@ -160,6 +177,21 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
                 Edit contact
               </button>
             )}
+            {can('students.editContact') && student.linkStatus === 'NotLinked' && (
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                disabled={invited.isLoading}
+                onClick={() => {
+                  void invite([student.id]).then((response) => {
+                    if ('error' in response) setNotice(null);
+                    else setNotice(response.data.sent === 1 ? 'The link invitation was sent.' : (response.data.skipped[0]?.reason ?? 'Nothing was sent.'));
+                  });
+                }}
+              >
+                Send link invitation
+              </button>
+            )}
             {button('Unlock', 'Unlock', () => setPanel('unlock'))}
             {button(
               'LinkToStudent',
@@ -168,9 +200,22 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
               latestAttempt ? undefined : 'No account has tried to link to this record yet.',
             )}
             {button('Unlink', 'Unlink', () => setPanel('unlink'))}
+            {button('WithdrawClaim', 'Withdraw claim', () => setPanel('withdraw'))}
+            {button('ResendConfirmation', 'Resend confirmation email', () => setPanel('resend'))}
+            {button('ViewAsStudent', 'View as student', () => setPanel('preview'))}
           </div>
         }
       />
+
+      <div aria-live="polite">
+        {invited.error && <div className="alert alert-danger">{messageFor(invited.error)}</div>}
+        {notice && (
+          <div className="alert alert-success d-flex align-items-start justify-content-between gap-3" role="status">
+            <span>{notice}</span>
+            <button type="button" className="btn-close" aria-label="Dismiss" onClick={() => setNotice(null)} />
+          </div>
+        )}
+      </div>
 
       <div className="d-flex align-items-center gap-3 mb-4" style={{ maxWidth: '28rem' }}>
         <span className="small text-secondary text-nowrap">Saved completeness</span>
@@ -253,6 +298,9 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
         </SectionCard>
       )}
       {tab === 'guardians' && <GuardiansTab studentId={student.id} />}
+      {tab === 'tasks' && <TasksDocumentsTab studentId={student.id} />}
+      {tab === 'messages' && <MessagesTab studentId={student.id} />}
+      {tab === 'corrections' && <CorrectionsTab studentId={student.id} />}
       {tab === 'history' && <HistoryTab studentId={student.id} />}
 
       {panel === 'contact' && profile.data && (
@@ -276,6 +324,53 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
           run: (reason) => unlink({ id: student.id, body: { reason } }),
           body: 'The account is signed out everywhere and can no longer see this record. Claims are not changed. The student gets an in-app message.',
         })}
+      {panel === 'withdraw' && student.submittedClaimNumber && (
+        <WithdrawClaimOffcanvas claimNumber={student.submittedClaimNumber} studentName={name} onClose={close} />
+      )}
+      {panel === 'resend' &&
+        reasonPanel({
+          title: 'Resend confirmation email',
+          confirmLabel: 'Send',
+          busy: resent.isLoading,
+          error: resent.error,
+          run: async (reason) => {
+            const response = await resend({ id: student.id, body: { reason } });
+            if (!('error' in response)) setNotice(`The confirmation email for claim ${student.submittedClaimNumber ?? ''} was sent again.`);
+            return response;
+          },
+          body: `The claim confirmation email for ${student.submittedClaimNumber ?? 'the submitted claim'} goes again to the contact email on the claim, or the student's email when the claim has none.`,
+        })}
+      {panel === 'preview' && (
+        <ConfirmOffcanvas
+          title={`View as ${name}`}
+          confirmLabel={preview.data ? 'Get a new link' : 'Get the link'}
+          busy={preview.isLoading}
+          error={preview.error ? messageFor(preview.error) : undefined}
+          onConfirm={() => void createPreview(student.id)}
+          onClose={close}
+        >
+          <p>
+            The portal opens as this student sees it, read-only: nothing can be changed. The link works for 5 minutes and
+            opening it is kept in the audit log.
+          </p>
+          {preview.data && (
+            <p>
+              <a
+                className="btn btn-primary"
+                href={portalPreviewUrl(env.portalUrl, preview.data.token)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open the portal <i className="bi bi-box-arrow-up-right ms-1" aria-hidden="true" />
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+              <span className="d-block small text-secondary mt-2">
+                Works until <DateText value={preview.data.expiresAt} />
+              </span>
+            </p>
+          )}
+        </ConfirmOffcanvas>
+      )}
       {panel === 'link' && latestAttempt && (
         <LinkOffcanvas
           linkAttemptId={latestAttempt.id}

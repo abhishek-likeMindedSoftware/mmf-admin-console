@@ -18,13 +18,14 @@ import { useAssignWorkItemsMutation, useUnlockStudentMutation, useWorkItemQuery 
 import { paths } from '@/app/paths';
 import { AuditTable } from '@/components/AuditTable';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
+import { CorrectionOffcanvas } from '@/features/corrections/CorrectionOffcanvas';
 import { FixRecordOffcanvas } from '@/features/offer-files/FixRecordOffcanvas';
 import { AttemptsTable } from './AttemptsTable';
 import { LinkOffcanvas } from './LinkOffcanvas';
 import { ResolveOffcanvas } from './ResolveOffcanvas';
 import { WORK_ITEM_TYPE_LABELS, findAction } from './workQueue';
 
-type Panel = 'resolve' | 'unlock' | 'link' | 'fix';
+type Panel = 'resolve' | 'unlock' | 'link' | 'fix' | 'correction';
 
 /** `/work-queue/:id` One work item (DHE_CONSOLE_PLAN.md section 11, C3): the record it is about and what to do. */
 export function WorkItemPage() {
@@ -44,6 +45,7 @@ function WorkItem({ item }: { item: WorkItemDetailDto }) {
   const close = () => setPanel(null);
   const attempts = item.related?.kind === 'LinkAttempts' ? item.related.attempts : [];
   const record = item.related?.kind === 'OfferFileRecord' ? item.related : null;
+  const correction = item.related?.kind === 'ProfileChangeRequest' ? item.related.correction : null;
   const latestAttempt = attempts[0] ?? null;
 
   const button = (name: string, label: string, onClick: () => void, style = 'btn-outline-primary') => {
@@ -148,6 +150,31 @@ function WorkItem({ item }: { item: WorkItemDetailDto }) {
             </SectionCard>
           )}
 
+          {correction && (
+            <SectionCard
+              title="Requested change"
+              description="Approve or reject the request here; the work item is resolved with your note."
+              headerActions={button('ApproveCorrection', 'Review the request', () => setPanel('correction'), 'btn-primary')}
+            >
+              <dl className="row small mb-0">
+                <dt className="col-4">Field</dt>
+                <dd className="col-8">{correction.fieldLabel}</dd>
+                <dt className="col-4">On the record</dt>
+                <dd className="col-8 text-break">
+                  {correction.currentValue || <span className="text-secondary">Blank</span>}
+                </dd>
+                <dt className="col-4">Requested</dt>
+                <dd className="col-8 text-break fw-semibold">{correction.requestedValue}</dd>
+                <dt className="col-4">Student's reason</dt>
+                <dd className="col-8 text-break">{correction.reason}</dd>
+                <dt className="col-4">Status</dt>
+                <dd className="col-8">
+                  <StatusBadge status={correction.status} />
+                </dd>
+              </dl>
+            </SectionCard>
+          )}
+
           <SectionCard title="History" description="Every change to this item. Newest first.">
             <AuditTable entries={item.history} caption="Work item history" />
           </SectionCard>
@@ -225,6 +252,7 @@ function WorkItem({ item }: { item: WorkItemDetailDto }) {
           onClose={close}
         />
       )}
+      {panel === 'correction' && correction && <CorrectionOffcanvas correction={correction} onClose={close} />}
       {panel === 'fix' && record && (
         <FixRecordOffcanvas offerFileId={record.offerFileId} record={record.record} onClose={close} />
       )}

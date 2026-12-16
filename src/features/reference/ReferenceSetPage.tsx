@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { referenceResource } from '@/api/referenceApi';
 import { paths } from '@/app/paths';
+import type { Access } from '@/auth/permissions';
 import { useCan } from '@/auth/useCan';
 import { DataGrid, type GridColumn } from '@/components/grid';
 import { ReferenceOffcanvas } from './ReferenceOffcanvas';
@@ -15,12 +16,28 @@ export function ReferenceSetPage() {
   const { set } = useParams();
   if (!isReferenceSet(set)) return <Navigate to={paths.referenceData} replace />;
   // The key gives each set its own grid and form state.
-  return <ReferenceSet key={set} config={referenceConfigs[set] as unknown as ReferenceSetConfig<Row>} />;
+  return (
+    <ReferenceSetView
+      key={set}
+      config={referenceConfigs[set] as unknown as ReferenceSetConfig<Row>}
+      parent={{ label: 'Reference Data', to: paths.referenceData }}
+      editPermission="reference.edit"
+    />
+  );
 }
 
-function ReferenceSet({ config }: { config: ReferenceSetConfig<Row> }) {
+export interface ReferenceSetViewProps {
+  config: ReferenceSetConfig<Row>;
+  /** The hub page the breadcrumb goes back to. */
+  parent: { label: string; to: string };
+  /** Who may add and edit; the API checks again. */
+  editPermission: Access;
+}
+
+/** One set on the reference data engine: the grid, and add and edit for those with `editPermission`. Also used by the Rules pages. */
+export function ReferenceSetView({ config, parent, editPermission }: ReferenceSetViewProps) {
   const can = useCan();
-  const canEdit = can('reference.edit');
+  const canEdit = can(editPermission);
   // undefined: closed; null: adding; a row: editing it.
   const [editing, setEditing] = useState<Row | null | undefined>(undefined);
 
@@ -58,7 +75,7 @@ function ReferenceSet({ config }: { config: ReferenceSetConfig<Row> }) {
         subtitle={config.description}
         breadcrumbs={[
           { label: 'Home', to: paths.overview },
-          { label: 'Reference Data', to: paths.referenceData },
+          parent,
           { label: config.title },
         ]}
         actions={

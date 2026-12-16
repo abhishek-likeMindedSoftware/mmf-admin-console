@@ -1,6 +1,8 @@
 import type {
   AssignWorkItemsRequest,
+  ConfirmationSentDto,
   LinkStudentRequest,
+  PreviewTokenDto,
   ReasonRequest,
   ResolveWorkItemRequest,
   Student360Dto,
@@ -67,6 +69,18 @@ export const workQueueApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({ url: WorkQueueRoutes.studentAction(id, 'unlink'), method: 'POST', body }),
       invalidatesTags: [...LINKING_CHANGED],
     }),
+
+    /** Sends the claim confirmation email again; the History tab gains the audit row. */
+    resendConfirmation: build.mutation<ConfirmationSentDto, { id: string; body: ReasonRequest }>({
+      query: ({ id, body }) => ({ url: WorkQueueRoutes.studentAction(id, 'resend-confirmation'), method: 'POST', body }),
+      invalidatesTags: ['Students'],
+    }),
+
+    /** A five-minute, read-only portal token ("View as student"); the History tab gains the audit row. */
+    previewToken: build.mutation<PreviewTokenDto, string>({
+      query: (id) => ({ url: WorkQueueRoutes.studentAction(id, 'preview-token'), method: 'POST' }),
+      invalidatesTags: ['Students'],
+    }),
   }),
 });
 
@@ -78,6 +92,8 @@ export const {
   useStudent360Query,
   useStudentLinkingQuery,
   useUnlockStudentMutation,
+  useResendConfirmationMutation,
+  usePreviewTokenMutation,
   useLinkStudentMutation,
   useUnlinkStudentMutation,
 } = workQueueApi;

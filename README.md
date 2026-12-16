@@ -53,6 +53,7 @@ Settings come from `.env.*` files. Vite checks them when it starts and stops if 
 | `API_PROXY_TARGET`     | Live mode in development: where the dev server forwards `/api` (default `https://localhost:7101`) |
 | `VITE_PORTAL_URL`      | Student portal URL, used for preview links                                                        |
 | `VITE_DEMO`            | `true` shows persona sign-in and the "Demo view" switcher. The API must have demo on too          |
+| `VITE_GOOGLE_MAPS_API_KEY` | Optional. Google Maps browser key for address lookup (Institutions). Restrict it by HTTP referrer and to Places API (New). Put it in `.env.local`, never in a committed file |
 | `VITE_MOCK_LATENCY_MS` | Delay added to each mock response, so loading states can be seen                                  |
 
 - `.env.development` uses the mock API with demo on.

@@ -65,20 +65,79 @@ export const WorkQueueRoutes = {
   assign: '/console/work-items/assign',
   resolve: (id: string) => `/console/work-items/${encodeURIComponent(id)}/resolve`,
   student: (id: string) => `/console/students/${encodeURIComponent(id)}`,
-  studentAction: (id: string, action: 'linking' | 'unlock' | 'link' | 'unlink') =>
+  studentAction: (
+    id: string,
+    action: 'linking' | 'unlock' | 'link' | 'unlink' | 'resend-confirmation' | 'preview-token',
+  ) =>
     `/console/students/${encodeURIComponent(id)}/${action}`,
+} as const;
+
+/** Content blocks, acknowledgments, consents and email templates (DHE_CONSOLE_PLAN.md section 8.3). */
+export const ContentRoutes = {
+  /** The grid resource of a type (`DataGrid`), under /console. */
+  resource: (type: string) => `content/${type}`,
+  item: (type: string, id: string) => `/console/content/${type}/${encodeURIComponent(id)}`,
+  itemAction: (type: string, id: string, action: 'new-version' | 'publish' | 'translate') =>
+    `/console/content/${type}/${encodeURIComponent(id)}/${action}`,
+  preview: '/console/content/preview',
+} as const;
+
+/** Configuration > Document Templates: DOCX letter templates (DHE_CONSOLE_PLAN.md section 8.3). */
+export const DocumentTemplateRoutes = {
+  templates: '/console/document-templates',
+  mergeFields: '/console/document-templates/merge-fields',
+  file: (id: string) => `/console/document-templates/${encodeURIComponent(id)}/file`,
+  fileLink: (id: string) => `/console/document-templates/${encodeURIComponent(id)}/file-link`,
+  preview: (id: string) => `/console/document-templates/${encodeURIComponent(id)}/preview`,
+  publish: (id: string) => `/console/document-templates/${encodeURIComponent(id)}/publish`,
+} as const;
+
+/** Configuration > Program Settings (DHE_CONSOLE_PLAN.md section 8.3). */
+export const SettingsRoutes = {
+  settings: '/console/settings',
 } as const;
 
 /** The Student 360 tabs and Edit contact (DHE_CONSOLE_PLAN.md section 8.3). */
 export const StudentRoutes = {
-  tab: (id: string, tab: 'profile' | 'claims' | 'guardians' | 'history' | 'contact') =>
+  tab: (
+    id: string,
+    tab: 'profile' | 'claims' | 'guardians' | 'history' | 'contact' | 'corrections' | 'tasks-documents' | 'messages',
+  ) =>
     `/console/students/${encodeURIComponent(id)}/${tab}`,
+} as const;
+
+/** Profile corrections (Program Administrators and Operations Analysts). */
+export const CorrectionRoutes = {
+  approve: (id: string) => `/console/corrections/${encodeURIComponent(id)}/approve`,
+  reject: (id: string) => `/console/corrections/${encodeURIComponent(id)}/reject`,
+} as const;
+
+/** The Offers pages: every offer for DHE staff; Withdraw for Program Administrators. */
+export const OfferRoutes = {
+  offer: (id: string) => `/console/offers/${encodeURIComponent(id)}`,
+  withdraw: (id: string) => `/console/offers/${encodeURIComponent(id)}/withdraw`,
 } as const;
 
 /** The Claims pages: every submitted claim for DHE, a college's own for its user (the API scopes by the token). */
 export const ClaimRoutes = {
   claim: (claimNumber: string) => `/console/claims/${encodeURIComponent(claimNumber)}`,
   acknowledge: (claimNumber: string) => `/console/claims/${encodeURIComponent(claimNumber)}/acknowledge`,
+  withdraw: (claimNumber: string) => `/console/claims/${encodeURIComponent(claimNumber)}/withdraw`,
+} as const;
+
+/** The Data Sources and Field Mappings pages (C7): staff operators read and run, Program Administrators change mappings. */
+export const DataSourceRoutes = {
+  list: '/console/data-sources',
+  dataSource: (id: string) => `/console/data-sources/${encodeURIComponent(id)}`,
+  run: (id: string) => `/console/data-sources/${encodeURIComponent(id)}/run`,
+  mappings: (id: string) => `/console/data-sources/${encodeURIComponent(id)}/mappings`,
+} as const;
+
+/** The Deliveries pages (C6): every delivery for DHE, a college's own for its user (the API scopes by the token). */
+export const DeliveryRoutes = {
+  delivery: (id: string) => `/console/deliveries/${encodeURIComponent(id)}`,
+  resend: (id: string) => `/console/deliveries/${encodeURIComponent(id)}/resend`,
+  acknowledge: '/console/deliveries/acknowledge',
 } as const;
 
 /** The Messages inbox: every conversation for DHE, a college's own for its user (the API scopes by the token). */
@@ -93,7 +152,35 @@ export const ThreadRoutes = {
 /** Document requests: every one for DHE, a college's own for its user (the API scopes by the token). */
 export const DocumentRequestRoutes = {
   list: '/console/document-requests',
+  detail: (id: string) => `/console/document-requests/${encodeURIComponent(id)}`,
   accept: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/accept`,
   returnIt: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/return`,
-  file: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/file`,
+  /** One student file by its document id (audited). */
+  document: (id: string) => `/console/documents/${encodeURIComponent(id)}/file`,
+  documentLink: (id: string) => `/console/documents/${encodeURIComponent(id)}/file-link`,
+} as const;
+
+/** The Demo menu (Development and Demo only): the captured outbox grid (`DataGrid` resource `outbox`) and Reset demo. */
+export const DemoRoutes = {
+  outboxItem: (id: string) => `/console/outbox/${encodeURIComponent(id)}`,
+  reset: '/console/demo/reset',
+} as const;
+
+/** The console home page (DHE_CONSOLE_PLAN.md section 8.3 "Lookups and overview"). */
+export const OverviewRoutes = {
+  overview: '/console/overview',
+} as const;
+
+/** The standard reports (DHE_CONSOLE_PLAN.md section 8.3 "Reports"): JSON, or a CSV or Excel file with `format`. */
+export const ReportRoutes = {
+  list: '/console/reports',
+  report: (code: string) => `/console/reports/${encodeURIComponent(code)}`,
+} as const;
+
+/** The report builder and saved reports (DHE_CONSOLE_PLAN.md section 8.3 "Report builder"). */
+export const ReportBuilderRoutes = {
+  datasets: '/console/report-builder/datasets',
+  query: '/console/report-builder/query',
+  savedReports: '/console/saved-reports',
+  savedReport: (id: string) => `/console/saved-reports/${encodeURIComponent(id)}`,
 } as const;

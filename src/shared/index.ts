@@ -14,6 +14,13 @@ export type {
   LookupItem,
 } from './api/types';
 export * from './api/console-types';
+export * from './api/content-types';
+export * from './api/data-source-types';
+export * from './api/delivery-types';
+export * from './api/document-template-types';
+export * from './api/settings-types';
+export * from './api/overview-types';
+export * from './api/report-types';
 export { type ApiError, ClientErrorCodes, isApiError, toApiError } from './api/errors';
 export { type ApiClient, type ApiClientOptions, createApiClient } from './api/apiClient';
 export { type ApiRequest, createAxiosBaseQuery } from './api/axiosBaseQuery';
@@ -41,6 +48,7 @@ export { DocumentTitleProvider } from './hooks/DocumentTitleProvider';
 export { useDocumentTitle } from './hooks/documentTitle';
 export { focusableIn, useFocusTrap } from './hooks/useFocusTrap';
 export { useMediaQuery } from './hooks/useMediaQuery';
+export { useDebouncedValue } from './hooks/useDebouncedValue';
 export { readPreference, writePreference } from './storage/preferences';
 export { REASON_MAX, REASON_MIN, type ReasonForm, reasonFormSchema, reasonSchema } from './validation/reason';
 export {
@@ -102,6 +110,11 @@ export { SectionCard, type SectionCardProps } from './components/SectionCard';
 export { StatCard, type StatCardProps } from './components/StatCard';
 export { PriorityBadge, StatusBadge, type StatusBadgeProps, ToneBadge } from './components/StatusBadge';
 export { type BadgeTone, type Priority, statusTone } from './components/statusTones';
+export {
+  AddressAutocompleteField,
+  type AddressAutocompleteFieldProps,
+} from './components/forms/AddressAutocompleteField';
+export { type LatLngBounds, type LookedUpAddress, addressFromComponents } from './maps/googlePlaces';
 export { CheckboxField, type CheckboxFieldProps } from './components/forms/CheckboxField';
 export { DateField, type DateFieldProps } from './components/forms/DateField';
 export { DateInput, type DateInputProps } from './components/forms/DateInput';

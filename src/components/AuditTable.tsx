@@ -2,14 +2,11 @@ import { type AuditEntryDto, DateText, EmptyState, humanize } from '@mmf/shared'
 
 const MAX_VALUE = 120;
 
-const short = (value: string | null) =>
-  value === null ? (
-    <span className="text-secondary">empty</span>
-  ) : value.length > MAX_VALUE ? (
-    `${value.slice(0, MAX_VALUE)}…`
-  ) : (
-    value
-  );
+/** An audit old or new value: "empty" when null, cut to 120 characters (the full value is in the export). */
+export function AuditValue({ value }: { value: string | null }) {
+  if (value === null) return <span className="text-secondary">empty</span>;
+  return <>{value.length > MAX_VALUE ? `${value.slice(0, MAX_VALUE)}…` : value}</>;
+}
 
 export interface AuditTableProps {
   entries: AuditEntryDto[];
@@ -53,8 +50,8 @@ export function AuditTable({ entries, caption, names }: AuditTableProps) {
                 <td className="small">
                   {entry.fieldName ? (
                     <>
-                      <span className="fw-semibold">{humanize(entry.fieldName)}</span>: {short(entry.oldValue)} to{' '}
-                      {short(entry.newValue)}
+                      <span className="fw-semibold">{humanize(entry.fieldName)}</span>:{' '}
+                      <AuditValue value={entry.oldValue} /> to <AuditValue value={entry.newValue} />
                     </>
                   ) : (
                     <span className="text-secondary">None</span>

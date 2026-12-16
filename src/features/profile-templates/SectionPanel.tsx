@@ -18,6 +18,7 @@ import { fieldTypeLabels } from './labels';
 import { earlierQuestionFacts, systemFacts } from './ruleFacts';
 import { RuleOffcanvas } from './RuleOffcanvas';
 import { type ReasonForm, reasonFormSchema } from './schemas';
+import { QuestionEditOffcanvas } from './QuestionEditOffcanvas';
 import { move } from './templateBody';
 
 export interface SectionPanelProps {
@@ -40,8 +41,9 @@ const ordered = (placements: ProfileSectionQuestionDto[]) =>
   placements.filter((placement) => placement.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
 
 /**
- * The selected section's questions in order. On a draft, administrators reorder them, set Required and remove them,
- * then save the section with a reason (sections are shared, so the change is audited).
+ * The selected section's questions in order. On a draft, administrators edit a question (wording, answer type,
+ * choices and settings, in the question bank), reorder them, set Required and remove them, then save the section with
+ * a reason (sections are shared, so the change is audited).
  */
 export function SectionPanel({
   section,
@@ -57,6 +59,8 @@ export function SectionPanel({
   const [pending, setPending] = useState<ProfileSectionQuestionDto[] | null>(null);
   /** The rules being edited: a question's id, or 'section' for the section's own show rule. */
   const [rulesFor, setRulesFor] = useState<string | null>(null);
+  /** The question being edited in the question bank, from this section. */
+  const [editing, setEditing] = useState<ProfileQuestionAdminDto | null>(null);
   const lookups = useLookupsQuery();
   const [updateSection, saved] = useUpdateProfileSectionMutation();
   const messageFor = useErrorMessage();
@@ -219,6 +223,17 @@ export function SectionPanel({
                     </td>
                     {editable && (
                       <td className="text-end text-nowrap">
+                        {item && (
+                          <button
+                            type="button"
+                            className="btn btn-link btn-sm"
+                            aria-label={`Edit ${label}`}
+                            disabled={!!pending}
+                            onClick={() => setEditing(item)}
+                          >
+                            Edit
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-link btn-sm"
@@ -283,6 +298,7 @@ export function SectionPanel({
           </div>
         </form>
       )}
+      {editing && <QuestionEditOffcanvas question={editing} canEdit onClose={() => setEditing(null)} />}
       {rulesFor && (
         <RuleOffcanvas
           section={section}

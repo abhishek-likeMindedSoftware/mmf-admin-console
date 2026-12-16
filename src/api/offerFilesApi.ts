@@ -47,12 +47,14 @@ export const offerFilesApi = baseApi.injectEndpoints({
 
     validateOfferFile: build.mutation<OfferFileDetailDto, string>({
       query: (id) => ({ url: OfferFileRoutes.fileAction(id, 'validate'), method: 'POST' }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'OfferFiles', id }, ...fileGrids(id)],
+      // Each validation is a run of the offer file data source.
+      invalidatesTags: (_result, _error, id) => [{ type: 'OfferFiles', id }, ...fileGrids(id), 'DataSources'],
     }),
 
     reprocessOfferFile: build.mutation<OfferFileDetailDto, string>({
       query: (id) => ({ url: OfferFileRoutes.fileAction(id, 'reprocess'), method: 'POST' }),
-      invalidatesTags: (_result, _error, id) => [{ type: 'OfferFiles', id }, ...fileGrids(id)],
+      // Each validation is a run of the offer file data source.
+      invalidatesTags: (_result, _error, id) => [{ type: 'OfferFiles', id }, ...fileGrids(id), 'DataSources'],
     }),
 
     publishOfferFile: build.mutation<OfferFileDetailDto, string>({

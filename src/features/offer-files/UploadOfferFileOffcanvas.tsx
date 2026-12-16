@@ -104,7 +104,7 @@ export function UploadOfferFileOffcanvas({ terms, onClose }: UploadOfferFileOffc
           label="Offer file"
           type="file"
           accept={`${OFFER_FILE_EXTENSION},text/csv`}
-          hint="A CSV file in the offer file layout, up to 20 MB."
+          hint="A CSV file with the column headings set in Field Mappings, up to 20 MB."
           error={errors.file?.message}
           {...register('file')}
         />

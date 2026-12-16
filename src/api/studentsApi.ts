@@ -2,7 +2,10 @@ import type {
   AuditEntryDto,
   ConsoleClaimRowDto,
   ConsoleGuardianAccessDto,
+  ConsoleThreadDto,
+  CorrectionDto,
   Paged,
+  StudentTasksDocumentsTabDto,
   StudentProfileTabDto,
   UpdateStudentContactRequest,
 } from '@mmf/shared';
@@ -32,6 +35,21 @@ export const studentsApi = baseApi.injectEndpoints({
       providesTags: ['Students'],
     }),
 
+    studentCorrections: build.query<CorrectionDto[], string>({
+      query: (id) => ({ url: StudentRoutes.tab(id, 'corrections') }),
+      providesTags: ['Students', 'Corrections'],
+    }),
+
+    studentTasksDocuments: build.query<StudentTasksDocumentsTabDto, string>({
+      query: (id) => ({ url: StudentRoutes.tab(id, 'tasks-documents') }),
+      providesTags: ['Students', 'DocumentRequests'],
+    }),
+
+    studentMessages: build.query<ConsoleThreadDto[], string>({
+      query: (id) => ({ url: StudentRoutes.tab(id, 'messages') }),
+      providesTags: ['Students', 'Threads'],
+    }),
+
     studentHistory: build.query<Paged<AuditEntryDto>, { id: string; page: number }>({
       query: ({ id, page }) => ({ url: StudentRoutes.tab(id, 'history'), params: { page } }),
       providesTags: ['Students'],
@@ -48,6 +66,9 @@ export const {
   useStudentProfileQuery,
   useStudentClaimsQuery,
   useStudentGuardiansQuery,
+  useStudentCorrectionsQuery,
+  useStudentTasksDocumentsQuery,
+  useStudentMessagesQuery,
   useStudentHistoryQuery,
   useUpdateStudentContactMutation,
 } = studentsApi;

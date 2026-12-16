@@ -29,6 +29,8 @@ export interface StudentRowDto {
   firstName: string;
   preferredName: string | null;
   sasidLast4: string;
+  email?: string | null;
+  mobilePhone?: string | null;
   highSchool: string;
   district: string;
   classYear: number;
@@ -664,7 +666,8 @@ export interface LinkAttemptDto {
 
 export type WorkItemRelated =
   | { kind: 'LinkAttempts'; attempts: LinkAttemptDto[] }
-  | { kind: 'OfferFileRecord'; offerFileId: string; fileVersion: number; record: OfferFileRecordDto };
+  | { kind: 'OfferFileRecord'; offerFileId: string; fileVersion: number; record: OfferFileRecordDto }
+  | { kind: 'ProfileChangeRequest'; correction: CorrectionDto };
 
 /** A short student card, embedded in a work item. */
 export interface StudentSummaryDto {
@@ -687,7 +690,7 @@ export interface WorkItemDetailDto extends WorkItemRowDto {
   resolutionNote: string | null;
   resolvedAt: IsoDateTime | null;
   resolvedBy: string | null;
-  /** AssignToMe, Resolve, Unlock, LinkToStudent, SearchStudents and Fix, as they apply to the item. */
+  /** AssignToMe, Resolve, Unlock, LinkToStudent, SearchStudents, Fix, ApproveCorrection and RejectCorrection, as they apply to the item. */
   actions: ActionStateDto[];
 }
 
@@ -728,8 +731,27 @@ export interface Student360Dto {
     openThreads: number;
     openCorrections: number;
   };
-  /** Unlock, LinkToStudent and Unlink. */
+  /** The submitted claim (Submitted, Delivered or Acknowledged) that Withdraw claim acts on; null when none. */
+  submittedClaimNumber: string | null;
+  /** Unlock, LinkToStudent, Unlink, WithdrawClaim, ResendConfirmation and ViewAsStudent. */
   actions: ActionStateDto[];
+}
+
+/** `POST /console/students/{id}/resend-confirmation`: when the confirmation email went again. */
+export interface ConfirmationSentDto {
+  sentAt: IsoDateTime;
+}
+
+/** `POST /console/students/{id}/preview-token`: a five-minute, read-only portal token for "View as student". */
+export interface PreviewTokenDto {
+  token: string;
+  expiresAt: IsoDateTime;
+}
+
+/** `POST /console/claims/{claimNumber}/withdraw` (Program Administrators): a WithdrawReason lookup code and a reason of 10 to 500 characters. */
+export interface WithdrawOnBehalfRequest {
+  reasonCode: string;
+  reason: string;
 }
 
 /** `GET /console/students/{id}/linking`: the Linking tab. */
@@ -823,7 +845,12 @@ export interface InstitutionDto {
   slug: string;
   segment: Segment;
   region: Region;
+  /** Required on save; null only on colleges saved before addresses were kept. */
+  addressLine1: string | null;
+  addressLine2: string | null;
   city: string;
+  state: string | null;
+  postalCode: string | null;
   latitude: number;
   longitude: number;
   housingAvailable: boolean;
@@ -872,11 +899,30 @@ export interface InterestAreaDto {
 }
 export interface LookupValueDto {
   id: string;
+  /** The id of an active lookup category; sent on save, fixed once created. */
+  lookupCategoryId: string;
+  /** The category's code; read only. */
   category: string;
+  /** The category's name; read only. */
+  categoryName: string;
   code: string;
   label: string;
   sortOrder: number;
   isActive: boolean;
+}
+/** A lookup list (`/console/reference/lookup-categories`). `isSystem`, `valueCount` and `questionCount` are read only. */
+export interface LookupCategoryDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  /** Active values in the list. */
+  valueCount: number;
+  /** Active profile questions that take their choices from the list. */
+  questionCount: number;
 }
 export interface ChannelDto {
   id: string;
@@ -888,6 +934,70 @@ export interface ChannelDto {
   payloadVersion: string;
   isActive: boolean;
 }
+// The Rules sets on the same endpoints (field-policies, identity-questions, task-templates; Program Administrators only).
+export type TaskStage = 'ReviewOffers' | 'Claim' | 'AfterClaim' | 'GetReady';
+export type TaskCondition =
+  'Always' | 'HasOffers' | 'NoActiveClaim' | 'ClaimSubmitted' | 'HousingOnCampus' | 'Under18' | 'OpenDocumentRequest';
+export type DueRule = 'None' | 'DaysBeforeClaimDeadline' | 'DaysBeforeTermStart' | 'DaysAfterClaimSubmitted';
+export type CompletionMode = 'System' | 'Student';
+export type ClaimEventType =
+  | 'OfferViewed'
+  | 'OfferSaved'
+  | 'ClaimStarted'
+  | 'StepSaved'
+  | 'ClaimSubmitted'
+  | 'DeliveryQueued'
+  | 'Delivered'
+  | 'Acknowledged'
+  | 'ClaimWithdrawn'
+  | 'SelectionChanged'
+  | 'ProfileUpdated'
+  | 'DocumentUploaded';
+
+export interface FieldPolicyDto {
+  id: string;
+  /** Student, StudentPreference or Guardian; fixed once created. */
+  entityName: string;
+  /** Unique with entityName; fixed once created. */
+  fieldName: string;
+  section: string;
+  displayLabel: string;
+  sourceLabel: string;
+  studentEditable: boolean;
+  /** Only for a field the student can edit. */
+  requiresDheReview: boolean;
+  helpText: string | null;
+  sortOrder: number;
+}
+/** A question in the identity question pool (the portal's question with choices is a different shape). */
+export interface IdentityQuestionRuleDto {
+  id: string;
+  code: string;
+  prompt: string;
+  sourceField: string;
+  isSchoolHistory: boolean;
+  /** The rule that goes with sourceField. */
+  distractorRule: string;
+  choiceCount: number;
+  isActive: boolean;
+}
+export interface TaskTemplateDto {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  stage: TaskStage;
+  appliesWhen: TaskCondition;
+  dueRule: DueRule;
+  /** Required unless dueRule is None; null for None. */
+  dueDays: number | null;
+  completionMode: CompletionMode;
+  /** The ClaimEventType that completes a System task; null for a Student task. */
+  systemEventCode: ClaimEventType | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
 /** `POST` and `PUT /console/reference/{set}`; the id inside `item` is ignored. */
 export interface SaveReferenceRequest<T> {
   item: T;
@@ -947,6 +1057,15 @@ export interface ConsoleClaimDetailDto {
   collegeAnswers: { section: string; question: string; answer: string }[];
   acknowledgments: { title: string; version: number; acceptedAt: IsoDateTime }[];
   events: { type: string; summary: string; actor: string; occurredAt: IsoDateTime }[];
+  /** The claim's records sent to the college, newest first (C6 Deliveries). */
+  deliveries: {
+    id: string;
+    action: 'Claim' | 'Withdraw';
+    status: DeliveryStatus;
+    attemptCount: number;
+    lastAttemptAt: IsoDateTime | null;
+    createdAt: IsoDateTime;
+  }[];
 }
 
 // ---------- Messages (the staff inbox) ----------
@@ -989,12 +1108,146 @@ export interface ConsoleDocumentRequestDto {
   returnReason: string | null;
   reviewedBy: string | null;
   reviewedAt: string | null;
+  /** The newest upload's file name. */
   uploadedFileName: string | null;
   canReview: boolean;
+  /** Uploads the student has not removed. */
+  uploadCount: number;
+}
+/** `GET /console/document-requests/{id}`, and the result of create, accept and return. */
+export interface ConsoleDocumentRequestDetailDto {
+  request: ConsoleDocumentRequestDto;
+  /** Newest first; each opens through `GET /console/documents/{id}/file`. */
+  uploads: StudentDocumentDto[];
+  /** Accept, Return. */
+  actions: ActionStateDto[];
 }
 export interface CreateDocumentRequestRequest {
   sasid: string;
   title: string;
   instructions?: string;
   dueDate?: string;
+}
+
+// ---------- Profile corrections (plan 8.2 and 8.3) ----------
+export type ChangeRequestStatus = 'Submitted' | 'InReview' | 'Approved' | 'Rejected';
+/** A school record field a student can ask DHE to correct. */
+export type CorrectionField =
+  'FirstName' | 'MiddleName' | 'LastName' | 'DateOfBirth' | 'HighSchool' | 'GraduationYear' | 'Address';
+
+/** `GET /console/corrections` rows, the Student 360 Corrections tab and the result of approve and reject. */
+export interface CorrectionDto {
+  id: string;
+  student: StudentRef;
+  fieldName: CorrectionField;
+  /** "Legal last name". */
+  fieldLabel: string;
+  currentValue: string;
+  requestedValue: string;
+  reason: string;
+  supportingDocument: { id: string; fileName: string } | null;
+  status: ChangeRequestStatus;
+  submittedAt: IsoDateTime;
+  reviewedBy: string | null;
+  reviewedAt: IsoDateTime | null;
+  resolutionNote: string | null;
+  workItemNumber: string | null;
+  workItemId: string | null;
+  /** Approve and Reject. */
+  actions: ActionStateDto[];
+}
+
+/** 10 to 500 characters, kept on the request and in the audit log. */
+export interface ResolveCorrectionRequest {
+  resolutionNote: string;
+}
+
+// ---------- Offers (plan 8.3, Offers and claims) ----------
+/** Whole dollars, sample figures. */
+export interface OfferCostDto {
+  tuition: number;
+  mandatoryFees: number;
+  housing: number | null;
+  meals: number | null;
+  booksAndSupplies: number;
+  transportation: number;
+  personal: number;
+  totalCost: number;
+  totalGrants: number;
+  estimatedNetCost: number;
+  isSampleFigure: boolean;
+}
+export type AidType = 'FederalPell' | 'MassGrantPlus' | 'StateGrant' | 'Institutional' | 'Scholarship' | 'Other';
+export interface AidItemDto {
+  aidType: AidType;
+  name: string;
+  amount: number;
+  isGrant: boolean;
+  isEstimate: boolean;
+}
+
+/** `GET /console/offers/{id}`. */
+export interface ConsoleOfferDetailDto extends ConsoleOfferRowDto {
+  offerFileId: string;
+  additionalStepNote: string | null;
+  costs: OfferCostDto;
+  aid: AidItemDto[];
+  /** The claim on this offer that is not withdrawn. */
+  claimNumber: string | null;
+  /** Withdraw. */
+  actions: ActionStateDto[];
+}
+
+// ---------- Student 360 Tasks and documents ----------
+export type StudentTaskStatus = 'NotStarted' | 'Done';
+export interface TaskDto {
+  id: string;
+  title: string;
+  stage: TaskStage;
+  dueDate: IsoDate | null;
+  status: StudentTaskStatus;
+  isOverdue: boolean;
+  completionMode: CompletionMode;
+  institutionShortName: string | null;
+  linkUrl: string | null;
+}
+export interface StudentDocumentDto {
+  id: string;
+  category: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedAt: IsoDateTime;
+  source: 'Student' | 'Guardian' | 'Staff' | 'Institution' | 'System';
+  canRemove: boolean;
+}
+/** `GET /console/students/{id}/tasks-documents`. */
+export interface StudentTasksDocumentsTabDto {
+  tasks: TaskDto[];
+  documents: StudentDocumentDto[];
+  requests: ConsoleDocumentRequestDto[];
+}
+
+// ---------- Demo (plan 8.3, Demo only) ----------
+/** One captured email or text message; `html` comes only from `GET /console/outbox/{id}`. */
+export interface OutboxItemDto {
+  id: string;
+  channel: 'Email' | 'Sms';
+  to: string;
+  subject: string | null;
+  bodyPreview: string;
+  html: string | null;
+  templateCode: string | null;
+  student: StudentRef | null;
+  sentAt: IsoDateTime;
+}
+export type MayaState = 'fresh' | 'claimed';
+export interface ResetDemoRequest {
+  mayaState: MayaState;
+}
+export interface ResetDemoResultDto {
+  resetAt: IsoDateTime;
+  mayaState: MayaState;
+  /** One plain sentence for each thing the reset put back. */
+  changes: string[];
 }

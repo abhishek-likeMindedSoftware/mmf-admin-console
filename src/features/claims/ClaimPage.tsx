@@ -153,6 +153,32 @@ function Claim({ claim }: { claim: ConsoleClaimDetailDto }) {
           </SectionCard>
         </div>
         <div className="col-12">
+          <SectionCard title="Sent to the college">
+            {claim.deliveries.length === 0 ? (
+              <p className="mb-0 text-secondary">Nothing has been sent to {claim.institution} for this claim.</p>
+            ) : (
+              <ul className="list-unstyled mb-0">
+                {claim.deliveries.map((delivery) => (
+                  <li key={delivery.id} className="d-flex flex-wrap align-items-center gap-2 py-1">
+                    <Link to={paths.delivery(delivery.id)}>
+                      {delivery.action === 'Withdraw' ? 'Withdrawal record' : 'Claim record'}
+                    </Link>
+                    <StatusBadge status={delivery.status} />
+                    <span className="small text-secondary">
+                      {delivery.attemptCount === 1 ? '1 attempt' : `${String(delivery.attemptCount)} attempts`}
+                      {delivery.lastAttemptAt && (
+                        <>
+                          , last <DateText value={delivery.lastAttemptAt} />
+                        </>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+        </div>
+        <div className="col-12">
           <SectionCard title="Timeline">
             <ol className="list-unstyled mb-0">
               {[...claim.events].reverse().map((event) => (

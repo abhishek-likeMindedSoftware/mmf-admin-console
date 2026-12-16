@@ -1,7 +1,7 @@
 import { HubPage } from './HubPage';
 import { referenceDataHub } from './hubs';
 
-/** `/reference`: the seven reference sets. */
+/** `/reference`: the eight reference sets. */
 export function ReferenceDataPage() {
   return (
     <HubPage

@@ -1,5 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
+import { http } from 'msw';
+import { OverviewRoutes } from '@/api/routes';
+import { api, fail } from '@/mocks/http';
 import { renderApp, signedInAs } from '@/test/renderApp';
+import { server } from '@/test/server';
+
+// The Overview at `/` calls the live API. These shell tests only need its page header, so the call answers "no current
+// term" (the header still reads Overview); the Overview's own tests are in features/overview.
+beforeEach(() => {
+  server.use(http.get(api(OverviewRoutes.overview), () => fail(404, 'NOT_FOUND', 'No term is marked current.')));
+});
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 
@@ -22,15 +32,15 @@ async function fillNewUser(
 describe('console sign-in and shell', () => {
   it('sends an anonymous user to sign in, then back to the page they asked for', async () => {
     // A page that is not built yet, so the test needs no API beyond sign-in (the console runs on the live API).
-    const { user, router } = renderApp('/corrections');
+    const { user, router } = renderApp('/saved-views');
 
     await heading('Sign in');
     await user.click(await screen.findByRole('button', { name: /Sign in as Erin Walsh/ }));
 
-    await heading('Profile Corrections');
-    expect(router.state.location.pathname).toBe('/corrections');
+    await heading('Saved Views');
+    expect(router.state.location.pathname).toBe('/saved-views');
     const nav = screen.getByRole('navigation', { name: 'Console' });
-    expect(within(nav).getByRole('link', { name: 'Profile Corrections' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Saved Views' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('signs in with email and password', async () => {
@@ -154,12 +164,14 @@ describe('console sign-in and shell', () => {
 
   it('marks one menu item as the current page', async () => {
     signedInAs('erin.walsh@example.org');
-    renderApp('/rules/settings');
+    // A page that is not built yet, so the test needs no API (the console runs on the live API). The /rules/settings
+    // match (Program Settings, not Content & Rules) is in navigation.test.ts.
+    renderApp('/saved-views');
 
-    await heading('Program Settings');
+    await heading('Saved Views');
     const nav = screen.getByRole('navigation', { name: 'Console' });
-    expect(within(nav).getByRole('link', { name: 'Program Settings' })).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).getByRole('link', { name: 'Content & Rules' })).not.toHaveAttribute('aria-current');
+    expect(within(nav).getByRole('link', { name: 'Saved Views' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Reports' })).not.toHaveAttribute('aria-current');
   });
 
   it('closes and opens a menu group', async () => {

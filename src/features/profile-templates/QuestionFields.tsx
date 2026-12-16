@@ -104,7 +104,7 @@ export function QuestionFields({
         <SelectField
           label="Choices"
           placeholder="Choose a list"
-          hint={lockHint ?? 'Lists are kept in Reference Data > Lookups.'}
+          hint={lockHint ?? 'Active lists from Reference Data > Lookup Categories; their values are in Lookups.'}
           options={(lookups.data?.choiceCategories ?? [])
             .filter((category) => !lockedCore || category.code === form.getValues('choiceCategory'))
             .map((category) => ({

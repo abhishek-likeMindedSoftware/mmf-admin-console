@@ -1,6 +1,11 @@
-import { DateText, PageHeader, type StudentRowDto, StatusBadge } from '@mmf/shared';
+import { DateText, PageHeader, type StudentRowDto, StatusBadge, useErrorMessage } from '@mmf/shared';
+import { useState } from 'react';
+import { MAX_INVITATIONS, useSendInvitationsMutation } from '@/api/invitationsApi';
 import { paths } from '@/app/paths';
-import { DataGrid, type GridColumn, type GridView } from '@/components/grid';
+import { useCan } from '@/auth/useCan';
+import { DataGrid, type GridColumn, type GridToolbarContext, type GridView } from '@/components/grid';
+import { ImportContactsOffcanvas } from './ImportContactsOffcanvas';
+import { SkippedList } from './SkippedList';
 
 const columns: GridColumn<StudentRowDto>[] = [
   {
@@ -20,6 +25,15 @@ const columns: GridColumn<StudentRowDto>[] = [
     width: 200,
   },
   { field: 'sasidLast4', header: 'SASID last 4', value: (row) => row.sasidLast4, filter: 'text' },
+  {
+    field: 'email',
+    header: 'Email',
+    value: (row) => row.email ?? null,
+    render: (row) => row.email ?? <span className="text-secondary">None</span>,
+    filter: 'text',
+    width: 220,
+  },
+  { field: 'mobilePhone', header: 'Phone', value: (row) => row.mobilePhone ?? null, filter: 'text' },
   {
     field: 'district',
     header: 'School',
@@ -102,6 +116,35 @@ const rowHref = (row: StudentRowDto) => paths.student(row.id);
  * the server. Institution users see only the students who claimed a spot at their college (the API scopes the rows).
  */
 export function StudentsPage() {
+  const can = useCan();
+  const messageFor = useErrorMessage();
+  const [send, sending] = useSendInvitationsMutation();
+  const [importing, setImporting] = useState<{ refresh: () => void } | null>(null);
+  const canInvite = can('students.editContact');
+
+  const toolbar = ({ selected, clearSelection, refresh }: GridToolbarContext<StudentRowDto>) => (
+    <>
+      <button type="button" className="btn btn-outline-primary" onClick={() => setImporting({ refresh })}>
+        <i className="bi bi-upload me-1" aria-hidden="true" />
+        Import Contacts
+      </button>
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={selected.length === 0 || selected.length > MAX_INVITATIONS || sending.isLoading}
+        title={selected.length > MAX_INVITATIONS ? `Choose at most ${String(MAX_INVITATIONS)} students.` : undefined}
+        onClick={() => {
+          void send(selected.map((row) => row.id)).then((response) => {
+            if (!('error' in response)) clearSelection();
+          });
+        }}
+      >
+        <i className="bi bi-envelope me-1" aria-hidden="true" />
+        Send Link Invitation{selected.length > 0 ? ` (${String(selected.length)})` : ''}
+      </button>
+    </>
+  );
+
   return (
     <>
       <PageHeader
@@ -109,6 +152,15 @@ export function StudentsPage() {
         subtitle="Pre-admitted students, how far they have got, and their claims."
         breadcrumbs={[{ label: 'Home', to: paths.overview }, { label: 'Students & Profiles' }]}
       />
+      <div aria-live="polite">
+        {sending.data && (
+          <div className="alert alert-info">
+            {sending.data.sent} invitations sent, {sending.data.skipped.length} left out.
+            <SkippedList items={sending.data.skipped} />
+          </div>
+        )}
+        {sending.error && <div className="alert alert-danger">{messageFor(sending.error)}</div>}
+      </div>
       <DataGrid
         resource="students"
         label="Students"
@@ -117,9 +169,11 @@ export function StudentsPage() {
         rowHref={rowHref}
         views={views}
         selectable
+        toolbar={canInvite ? toolbar : undefined}
         searchPlaceholder="Name, SASID last 4 or claim number"
         emptyTitle="No students match"
       />
+      {importing && <ImportContactsOffcanvas onImported={importing.refresh} onClose={() => setImporting(null)} />}
     </>
   );
 }

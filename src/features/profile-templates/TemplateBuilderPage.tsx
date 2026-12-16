@@ -78,6 +78,8 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
   const editable = allowed(template, 'Edit');
   const problems = useProfileTemplateProblemsQuery(template.id, { skip: !allowed(template, 'Publish') });
   const close = () => setPanel(null);
+  /** Another version of this template that is a draft: where changes are made while this one stays live. */
+  const draft = editable ? undefined : template.otherVersions.find((item) => item.status === 'Draft');
 
   const onNewVersion = async () => {
     const response = await newVersion(template.id);
@@ -117,14 +119,22 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
                 Edit details
               </button>
             )}
+            {draft && (
+              <Link to={paths.profileTemplate(draft.id)} className="btn btn-primary">
+                <i className="bi bi-pencil me-1" aria-hidden="true" />
+                Edit draft (version {draft.version})
+              </Link>
+            )}
             {allowed(template, 'NewVersion') && (
               <button
                 type="button"
-                className="btn btn-outline-primary"
+                className="btn btn-primary"
                 disabled={versioned.isLoading}
+                aria-busy={versioned.isLoading}
                 onClick={() => void onNewVersion()}
               >
-                New version
+                <i className="bi bi-pencil me-1" aria-hidden="true" />
+                Edit template
               </button>
             )}
             {allowed(template, 'Retire') && (
@@ -146,7 +156,9 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
           {template.status === 'Published'
             ? 'This version is live, so it cannot change.'
             : 'This version is retired and no longer used.'}
-          {allowed(template, 'NewVersion') && ' Create a new version to make changes.'}
+          {draft && ` Changes are made in the draft, version ${String(draft.version)}, and go live when it is published.`}
+          {allowed(template, 'NewVersion') &&
+            ' Edit template makes a draft copy where you add, change and remove sections and questions. Students keep seeing this version until you publish the draft.'}
         </p>
       )}
 

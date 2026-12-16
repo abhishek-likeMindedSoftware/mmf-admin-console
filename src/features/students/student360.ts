@@ -1,4 +1,9 @@
-import { type StudentContactDto, type UpdateStudentContactRequest, reasonSchema } from '@mmf/shared';
+import {
+  type StudentContactDto,
+  type UpdateStudentContactRequest,
+  type WithdrawOnBehalfRequest,
+  reasonSchema,
+} from '@mmf/shared';
 import { z } from 'zod';
 import type { StudentTab } from '@/app/paths';
 import { EMAIL_MAX, PHONE_MAX, PHONE_PATTERN } from '@/features/auth/schemas';
@@ -6,13 +11,16 @@ import { EMAIL_MAX, PHONE_MAX, PHONE_PATTERN } from '@/features/auth/schemas';
 /** The column limits the API checks (StudentContactLimits). */
 export const PREFERRED_NAME_MAX = 60;
 
-/** The Student 360 tabs in the plan's order (DHE_CONSOLE_PLAN.md section 11, C4) that are built so far. */
+/** The Student 360 tabs in the plan's order (DHE_CONSOLE_PLAN.md section 11, C4). */
 export const STUDENT_TABS: { value: StudentTab; label: string }[] = [
   { value: 'profile', label: 'Profile' },
   { value: 'offers', label: 'Offers' },
   { value: 'claims', label: 'Claims' },
   { value: 'linking', label: 'Linking' },
   { value: 'guardians', label: 'Guardians' },
+  { value: 'tasks', label: 'Tasks and documents' },
+  { value: 'messages', label: 'Messages' },
+  { value: 'corrections', label: 'Corrections' },
   { value: 'history', label: 'History' },
 ];
 
@@ -70,3 +78,26 @@ export function toContactRequest(form: ContactForm): UpdateStudentContactRequest
 
 /** How many pages a paged list has (at least one, so the pager always reads "Page 1 of 1"). */
 export const pageCount = (totalCount: number, pageSize: number) => Math.max(1, Math.ceil(totalCount / Math.max(pageSize, 1)));
+
+/** The lookup list the withdraw reasons come from (the same list the student chooses from in the portal). */
+export const WITHDRAW_REASON_CATEGORY = 'WithdrawReason';
+
+/** The longest withdraw reason code the API stores (Claim.WithdrawReasonCode). */
+export const WITHDRAW_REASON_CODE_MAX = 40;
+
+const withdrawReasonMessage = 'Choose a withdraw reason.';
+
+/** Withdraw claim, as the API checks it: a withdraw reason code and the audit reason. */
+export const withdrawClaimSchema = z.object({
+  reasonCode: z.string().trim().min(1, withdrawReasonMessage).max(WITHDRAW_REASON_CODE_MAX, withdrawReasonMessage),
+  reason: reasonSchema,
+});
+export type WithdrawClaimForm = z.infer<typeof withdrawClaimSchema>;
+
+export const toWithdrawRequest = (values: WithdrawClaimForm): WithdrawOnBehalfRequest => ({
+  reasonCode: values.reasonCode.trim(),
+  reason: values.reason.trim(),
+});
+
+/** Where "View as student" opens: the portal's preview page, which keeps the token in memory only. */
+export const portalPreviewUrl = (portalUrl: string, token: string) => `${portalUrl}/preview?token=${encodeURIComponent(token)}`;
