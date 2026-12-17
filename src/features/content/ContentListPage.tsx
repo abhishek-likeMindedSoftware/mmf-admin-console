@@ -1,4 +1,11 @@
-import { type ContentRowDto, type ContentType, DateText, PageHeader, StatusBadge } from '@mmf/shared';
+import {
+  type ContentDetailDto,
+  type ContentRowDto,
+  type ContentType,
+  DateText,
+  PageHeader,
+  StatusBadge,
+} from '@mmf/shared';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { contentResource } from '@/api/contentApi';
@@ -7,7 +14,11 @@ import { useCan } from '@/auth/useCan';
 import { DataGrid, type GridColumn, type GridView } from '@/components/grid';
 import { type ContentTypeConfig, contentTypeList, contentTypes, isContentType } from './contentTypes';
 import { NewAcknowledgmentOffcanvas } from './NewAcknowledgmentOffcanvas';
+import { NewEmailTemplateOffcanvas } from './NewEmailTemplateOffcanvas';
 import { useLanguageLabel } from './useLanguages';
+
+/** The types DHE can add an item to (ContentKinds.cs, Creatable). */
+const CREATABLE = new Set<ContentType>(['acknowledgments', 'email-templates']);
 
 const views: GridView[] = [
   { key: 'published', label: 'Published', state: { filters: [{ field: 'status', op: 'in', values: ['Published'] }] } },
@@ -32,6 +43,12 @@ function ContentList({ config }: { config: ContentTypeConfig }) {
   const languageLabel = useLanguageLabel();
   const columns = useMemo(() => contentColumns(config, languageLabel), [config, languageLabel]);
   const rowHref = useMemo(() => (row: ContentRowDto) => paths.contentItem(config.type, row.id), [config.type]);
+  /** Acknowledgments and email templates can be added (email templates only for a system code). */
+  const canCreate = canEdit && CREATABLE.has(config.type);
+  const openDraft = (draft: ContentDetailDto) => {
+    setAdding(false);
+    void navigate(paths.contentItem(config.type, draft.id));
+  };
 
   return (
     <>
@@ -44,10 +61,10 @@ function ContentList({ config }: { config: ContentTypeConfig }) {
           { label: config.title },
         ]}
         actions={
-          config.type === 'acknowledgments' && canEdit ? (
+          canCreate ? (
             <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
               <i className="bi bi-plus-lg me-1" aria-hidden="true" />
-              New acknowledgment
+              New {config.singular}
             </button>
           ) : undefined
         }
@@ -63,14 +80,11 @@ function ContentList({ config }: { config: ContentTypeConfig }) {
         searchPlaceholder={`${config.keyLabel} or ${config.titleLabel.toLowerCase()}`}
         emptyTitle={`No ${config.title.toLowerCase()} match`}
       />
-      {adding && (
-        <NewAcknowledgmentOffcanvas
-          onClose={() => setAdding(false)}
-          onDone={(draft) => {
-            setAdding(false);
-            void navigate(paths.contentItem(config.type, draft.id));
-          }}
-        />
+      {adding && config.type === 'acknowledgments' && (
+        <NewAcknowledgmentOffcanvas onClose={() => setAdding(false)} onDone={openDraft} />
+      )}
+      {adding && config.type === 'email-templates' && (
+        <NewEmailTemplateOffcanvas onClose={() => setAdding(false)} onDone={openDraft} />
       )}
     </>
   );

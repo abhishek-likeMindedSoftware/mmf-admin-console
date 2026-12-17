@@ -208,6 +208,24 @@ export const newAcknowledgmentSchema = z.object({
 
 export type NewAcknowledgmentForm = z.infer<typeof newAcknowledgmentSchema>;
 
+/** The form of the New email template panel: a system code, a language it does not have yet, the subject and the HTML body. */
+export const newEmailTemplateSchema = z.object({
+  code: z.string().min(1, 'Choose a template.'),
+  language: z.string().min(1, 'Choose a language.'),
+  subject: z
+    .string()
+    .trim()
+    .min(1, 'Enter the subject.')
+    .max(SUBJECT_MAX, `Use ${String(SUBJECT_MAX)} characters or fewer.`),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Enter the email text.')
+    .max(BODY_MAX, `Use ${BODY_MAX.toLocaleString('en-US')} characters or fewer.`),
+});
+
+export type NewEmailTemplateForm = z.infer<typeof newEmailTemplateSchema>;
+
 export function toCreateRequest(values: NewAcknowledgmentForm): CreateContentRequest {
   const sortOrder = values.sortOrder.trim();
   return {

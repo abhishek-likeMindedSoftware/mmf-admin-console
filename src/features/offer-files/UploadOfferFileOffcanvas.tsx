@@ -4,6 +4,7 @@ import {
   EditOffcanvas,
   FormAlert,
   SelectField,
+  SubmitButton,
   TextField,
   type TermRef,
   useErrorMessage,
@@ -79,12 +80,12 @@ export function UploadOfferFileOffcanvas({ terms, onClose }: UploadOfferFileOffc
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="btn btn-outline-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="submit" form={FORM_ID} className="btn btn-primary" disabled={busy} aria-busy={busy}>
+          <SubmitButton form={FORM_ID} className="btn btn-primary" pending={busy} pendingLabel="Uploading">
             Upload
-          </button>
+          </SubmitButton>
         </>
       }
     >

@@ -61,13 +61,28 @@ export interface UpdateContentRequest {
   under18Only?: boolean;
 }
 
-/** A new acknowledgment's first draft. `code` is lowercase letters, digits and underscores and never changes. */
+/**
+ * A new item's first draft. An acknowledgment's `code` is lowercase letters, digits and underscores and never changes. An
+ * email template's `code` is one of the system codes (`ContentCodeDto`), with a `language` it has no version in yet and a `subject`.
+ */
 export interface CreateContentRequest {
   code: string;
   body: string;
+  /** Acknowledgments only. */
   isRequired?: boolean;
-  /** Left out puts the item last. */
+  /** Acknowledgments only; left out puts the item last. */
   sortOrder?: number;
+  /** Email templates only. */
+  language?: string;
+  /** Email templates only. */
+  subject?: string;
+}
+
+/** A code the system uses for a type (email templates), when it is used, and the languages that already have a version. */
+export interface ContentCodeDto {
+  code: string;
+  description: string;
+  languages: string[];
 }
 
 export interface TranslateContentRequest {

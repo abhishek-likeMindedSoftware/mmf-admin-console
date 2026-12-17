@@ -25,7 +25,7 @@ import { useCan } from '@/auth/useCan';
 import { ConfirmOffcanvas } from '@/components/ConfirmOffcanvas';
 import { DocumentPreviewModal } from '@/components/DocumentPreviewModal';
 import { useLanguageLabel, useLanguages } from '@/features/content/useLanguages';
-import { templateCodeLabel } from './documentTemplateRules';
+import { type UploadMode, templateCodeLabel } from './documentTemplateRules';
 import { MergeFieldsPanel } from './MergeFieldsPanel';
 import { UploadDocumentTemplateOffcanvas } from './UploadDocumentTemplateOffcanvas';
 
@@ -42,7 +42,7 @@ export function DocumentTemplatesPage() {
   const { languages } = useLanguages();
   const languageLabel = useLanguageLabel();
   const messageFor = useErrorMessage();
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState<UploadMode | null>(null);
   const [publishing, setPublishing] = useState<DocumentTemplateDto | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [fileError, setFileError] = useState<ApiError | null>(null);
@@ -113,10 +113,16 @@ export function DocumentTemplatesPage() {
         ]}
         actions={
           canEdit && (
-            <button type="button" className="btn btn-primary" onClick={() => setUploading(true)}>
-              <i className="bi bi-upload me-1" aria-hidden="true" />
-              Upload new version
-            </button>
+            <div className="d-flex flex-wrap gap-2">
+              <button type="button" className="btn btn-outline-primary" onClick={() => setUploading('version')}>
+                <i className="bi bi-upload me-1" aria-hidden="true" />
+                Upload new version
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setUploading('new')}>
+                <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+                New template
+              </button>
+            </div>
           )
         }
       />
@@ -255,7 +261,13 @@ export function DocumentTemplatesPage() {
         />
       )}
       {uploading && (
-        <UploadDocumentTemplateOffcanvas languages={languages} onClose={() => setUploading(false)} onUploaded={setNotice} />
+        <UploadDocumentTemplateOffcanvas
+          mode={uploading}
+          templates={templates.data ?? []}
+          languages={languages}
+          onClose={() => setUploading(null)}
+          onUploaded={setNotice}
+        />
       )}
       {publishing && (
         <PublishTemplateOffcanvas

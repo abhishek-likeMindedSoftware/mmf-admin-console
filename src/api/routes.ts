@@ -78,8 +78,10 @@ export const ContentRoutes = {
   /** The grid resource of a type (`DataGrid`), under /console. */
   resource: (type: string) => `content/${type}`,
   item: (type: string, id: string) => `/console/content/${type}/${encodeURIComponent(id)}`,
-  /** POST creates a new item of the type (acknowledgments only). */
+  /** POST creates a new item of the type (acknowledgments, and email templates for a system code). */
   create: (type: string) => `/console/content/${type}`,
+  /** The system codes of a type (email templates) and the languages each already has. */
+  codes: (type: string) => `/console/content/${type}/codes`,
   itemAction: (type: string, id: string, action: 'new-version' | 'publish' | 'translate' | 'retire') =>
     `/console/content/${type}/${encodeURIComponent(id)}/${action}`,
   preview: '/console/content/preview',

@@ -1,4 +1,4 @@
-import { DocumentTitleProvider, ErrorMessagesProvider } from '@mmf/shared';
+import { DocumentTitleProvider, ErrorMessagesProvider, ToastProvider } from '@mmf/shared';
 import { lazy, type ReactNode, Suspense } from 'react';
 import { Provider } from 'react-redux';
 import { consoleErrorMessages } from '@/api/errorMessages';
@@ -15,7 +15,9 @@ export function AppProviders({ store, children }: { store: AppStore; children: R
     <Provider store={store}>
       <ErrorMessagesProvider messages={consoleErrorMessages}>
         <DocumentTitleProvider appName={APP_NAME}>
-          <SessionGate>{children}</SessionGate>
+          <ToastProvider>
+            <SessionGate>{children}</SessionGate>
+          </ToastProvider>
           {DevPanel && (
             <Suspense fallback={null}>
               <DevPanel />

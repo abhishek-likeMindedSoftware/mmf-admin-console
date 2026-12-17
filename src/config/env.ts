@@ -24,6 +24,8 @@ export const env = {
   apiMode: parsed.data.VITE_API_MODE,
   isMock: parsed.data.VITE_API_MODE === 'mock',
   apiBaseUrl: trimSlash(parsed.data.VITE_API_BASE_URL),
+  /** The API's host, where the live message channel (SignalR, `/hubs`) lives. In development it is the dev server, which proxies `/hubs`. */
+  hubBaseUrl: new URL(parsed.data.VITE_API_BASE_URL).origin,
   portalUrl: trimSlash(parsed.data.VITE_PORTAL_URL),
   /** Shows persona buttons and the Demo menu; the API must also allow demo (Demo:Enabled). */
   demo: parsed.data.VITE_DEMO === 'true',

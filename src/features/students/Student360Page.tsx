@@ -16,6 +16,7 @@ import {
   formatNumber,
   humanize,
   useErrorMessage,
+  useToast,
 } from '@mmf/shared';
 import { useSendInvitationsMutation } from '@/api/invitationsApi';
 import { useState } from 'react';
@@ -101,7 +102,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
   const [resend, resent] = useResendConfirmationMutation();
   const [invite, invited] = useSendInvitationsMutation();
   const [createPreview, preview] = usePreviewTokenMutation();
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
   const close = () => {
     setPanel(null);
     preview.reset();
@@ -194,8 +195,9 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
                 disabled={invited.isLoading}
                 onClick={() => {
                   void invite([student.id]).then((response) => {
-                    if ('error' in response) setNotice(null);
-                    else setNotice(response.data.sent === 1 ? 'The link invitation was sent.' : (response.data.skipped[0]?.reason ?? 'Nothing was sent.'));
+                    if ('error' in response) toast.error(messageFor(response.error));
+                    else if (response.data.sent === 1) toast.success('The link invitation was sent.');
+                    else toast.warning(response.data.skipped[0]?.reason ?? 'Nothing was sent.');
                   });
                 }}
               >
@@ -222,16 +224,6 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
           </div>
         }
       />
-
-      <div aria-live="polite">
-        {invited.error && <div className="alert alert-danger">{messageFor(invited.error)}</div>}
-        {notice && (
-          <div className="alert alert-success d-flex align-items-start justify-content-between gap-3" role="status">
-            <span>{notice}</span>
-            <button type="button" className="btn-close" aria-label="Dismiss" onClick={() => setNotice(null)} />
-          </div>
-        )}
-      </div>
 
       <div className="d-flex align-items-center gap-3 mb-4" style={{ maxWidth: '28rem' }}>
         <span className="small text-secondary text-nowrap">Saved completeness</span>
@@ -327,7 +319,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
           student={{ id: student.id, name }}
           onCreated={() => {
             close();
-            setNotice('The document request was sent. The student sees it in their checklist.');
+            toast.success('The document request was sent. The student sees it in their checklist.');
           }}
           onClose={close}
         />
@@ -377,7 +369,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
           error: resent.error,
           run: async (reason) => {
             const response = await resend({ id: student.id, body: { reason } });
-            if (!('error' in response)) setNotice(`The confirmation email for claim ${student.submittedClaimNumber ?? ''} was sent again.`);
+            if (!('error' in response)) toast.success(`The confirmation email for claim ${student.submittedClaimNumber ?? ''} was sent again.`);
             return response;
           },
           body: `The claim confirmation email for ${student.submittedClaimNumber ?? 'the submitted claim'} goes again to the contact email on the claim, or the student's email when the claim has none.`,

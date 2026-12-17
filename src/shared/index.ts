@@ -115,6 +115,8 @@ export { LoadingPlaceholder, type LoadingPlaceholderProps } from './components/L
 export { MoneyText, type MoneyTextProps } from './components/MoneyText';
 export { type Breadcrumb, PageHeader, type PageHeaderProps } from './components/PageHeader';
 export { SectionCard, type SectionCardProps } from './components/SectionCard';
+export { ToastProvider } from './components/toast/ToastProvider';
+export { type ToastApi, type ToastOptions, type ToastTone, useToast } from './components/toast/toastContext';
 export { StatCard, type StatCardProps } from './components/StatCard';
 export { PriorityBadge, StatusBadge, type StatusBadgeProps, ToneBadge } from './components/StatusBadge';
 export { type BadgeTone, type Priority, statusTone } from './components/statusTones';

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { TEMPLATE_MAX_BYTES, templateCodeLabel, templateFileProblem, uploadTemplateSchema } from './documentTemplateRules';
+import {
+  TEMPLATE_MAX_BYTES,
+  languagesByCode,
+  templateCodeLabel,
+  templateFileProblem,
+  uploadCodes,
+  uploadLanguages,
+  uploadTemplateSchema,
+} from './documentTemplateRules';
 
 const file = (name: string, size: number) => {
   const chosen = new File(['x'], name);
@@ -30,5 +38,28 @@ describe('document template upload rules', () => {
   it('names the template codes', () => {
     expect(templateCodeLabel('offer_letter')).toBe('Offer letter');
     expect(templateCodeLabel('unknown_code')).toBe('unknown_code');
+  });
+});
+
+describe('document template upload choices', () => {
+  const languages = [{ code: 'en' }, { code: 'es' }, { code: 'zh' }];
+  const existing = languagesByCode([
+    { code: 'claim_receipt', language: 'en' },
+    { code: 'claim_receipt', language: 'es' },
+    { code: 'claim_receipt', language: 'en' },
+    { code: 'offer_letter', language: 'en' },
+    { code: 'offer_letter', language: 'es' },
+    { code: 'offer_letter', language: 'zh' },
+  ]);
+
+  it('offers a new template only in a language the code does not have', () => {
+    expect(uploadLanguages('new', 'claim_receipt', existing, languages).map((l) => l.code)).toEqual(['zh']);
+    expect(uploadLanguages('new', 'withdrawal_confirmation', existing, languages).map((l) => l.code)).toEqual(['en', 'es', 'zh']);
+    expect(uploadCodes('new', existing, languages).map((c) => c.code)).toEqual(['claim_receipt', 'withdrawal_confirmation']);
+  });
+
+  it('offers a new version only of a template and language that exist', () => {
+    expect(uploadLanguages('version', 'claim_receipt', existing, languages).map((l) => l.code)).toEqual(['en', 'es']);
+    expect(uploadCodes('version', existing, languages).map((c) => c.code)).toEqual(['claim_receipt', 'offer_letter']);
   });
 });

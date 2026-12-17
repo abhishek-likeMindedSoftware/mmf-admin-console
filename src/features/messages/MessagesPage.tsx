@@ -18,13 +18,17 @@ import { Link, useParams } from 'react-router';
 import { baseApi } from '@/api/baseApi';
 import { useReplyMutation, useSetThreadClosedMutation, useThreadQuery, useThreadsQuery } from '@/api/messagesApi';
 import { paths } from '@/app/paths';
+import { env } from '@/config/env';
+
+/** On the API's host, not the console's: once deployed they are different sites. */
+const HUB_URL = `${env.hubBaseUrl}/hubs/messages`;
 
 /** Fresh as soon as a student writes: the server says "a conversation changed" and the lists ask the API again. */
 function useLiveThreads() {
   const dispatch = useDispatch();
   useEffect(() => {
     const connection = new HubConnectionBuilder()
-      .withUrl('/hubs/messages', { accessTokenFactory: () => tokenStore.get() ?? '' })
+      .withUrl(HUB_URL, { accessTokenFactory: () => tokenStore.get() ?? '' })
       .withAutomaticReconnect()
       .configureLogging(LogLevel.None)
       .build();

@@ -29,9 +29,18 @@ import {
   useResetClaimFormMutation,
   useUpdateClaimQuestionMutation,
 } from '@/api/claimFormsApi';
+import { CLAIMS_GRID_RESOURCE } from '@/api/claimsApi';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
+import { DataGrid } from '@/components/grid';
+import { claimColumns, claimHref, claimKey, claimViews } from '@/features/claims/claimColumns';
 import { ClaimQuestionTable } from './ClaimQuestionTable';
 import { addableClaimFieldTypes, claimFieldTypeLabels } from './claimFieldTypes';
+
+/**
+ * This page's college is implied (its own for an institution user, the one picked for DHE staff), so its column is
+ * redundant here: the Institution detail page's Claims tab leaves it out the same way.
+ */
+const claimColumnsForOneCollege = claimColumns.filter((column) => column.field !== 'institution');
 
 /** The query parameter that names the chosen college (`paths.claimFormsFor`). */
 const COLLEGE_PARAM = 'college';
@@ -122,6 +131,27 @@ export function ClaimFormsPage() {
               )}
             </SectionCard>
           </div>
+
+          {!isStandard && (
+            <div className="col-12">
+              <SectionCard title="Claims" description={`Students who claimed a spot at ${data.institutionName} using this form.`}>
+                <DataGrid
+                  // Remounts on a new college, so its locked filter (not kept in the URL) starts over rather than keeping the last one.
+                  key={institutionId}
+                  resource={CLAIMS_GRID_RESOURCE}
+                  label="Claims"
+                  columns={claimColumnsForOneCollege}
+                  rowKey={claimKey}
+                  rowHref={claimHref}
+                  views={claimViews}
+                  defaultState={{ filters: [{ field: 'institution', op: 'eq', values: [data.institutionName] }] }}
+                  searchPlaceholder="Claim number or student"
+                  emptyTitle="No claims for this college yet"
+                  syncUrl={false}
+                />
+              </SectionCard>
+            </div>
+          )}
 
           <div className="col-12">
             <SectionCard title="Who changed what" description="Every change by DHE or the college, newest first, with the before and after.">

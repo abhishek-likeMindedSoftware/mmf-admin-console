@@ -19,6 +19,43 @@ export const TEMPLATE_CODES: { code: DocumentTemplateCode; label: string }[] = [
 /** A template code as its name ("Claim receipt"). */
 export const templateCodeLabel = (code: string) => TEMPLATE_CODES.find((item) => item.code === code)?.label ?? code;
 
+/**
+ * What the upload panel offers. `new`: a template in a language it has no version in yet. `version`: a new version of a
+ * template and language that already exist.
+ */
+export type UploadMode = 'new' | 'version';
+
+/** The languages each code has a version in (any status). */
+export function languagesByCode(templates: readonly { code: string; language: string }[]): Map<string, Set<string>> {
+  const result = new Map<string, Set<string>>();
+  for (const template of templates) {
+    const languages = result.get(template.code) ?? new Set<string>();
+    languages.add(template.language);
+    result.set(template.code, languages);
+  }
+  return result;
+}
+
+/** The languages the panel offers for a code, in list order. */
+export function uploadLanguages<T extends { code: string }>(
+  mode: UploadMode,
+  code: string,
+  existing: Map<string, Set<string>>,
+  languages: readonly T[],
+): T[] {
+  const has = existing.get(code) ?? new Set<string>();
+  return languages.filter((language) => (mode === 'new' ? !has.has(language.code) : has.has(language.code)));
+}
+
+/** The codes the panel offers: those with at least one language to offer. */
+export function uploadCodes(
+  mode: UploadMode,
+  existing: Map<string, Set<string>>,
+  languages: readonly { code: string }[],
+): typeof TEMPLATE_CODES {
+  return TEMPLATE_CODES.filter((item) => uploadLanguages(mode, item.code, existing, languages).length > 0);
+}
+
 /** Why a chosen file cannot be uploaded, or null when it can. */
 export function templateFileProblem(file: File | null | undefined): string | null {
   if (!file) return 'Choose a Word file (.docx).';

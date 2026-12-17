@@ -1,4 +1,5 @@
 import type {
+  ContentCodeDto,
   ContentDetailDto,
   ContentPreviewDto,
   ContentPreviewRequest,
@@ -32,10 +33,16 @@ export const contentApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { type, id }) => [{ type: 'Content', id }, gridTag(type)],
     }),
 
-    /** A new acknowledgment as a version 1 draft; it shows in the grid at once. */
+    /** A new acknowledgment or email template as a version 1 draft; it shows in the grid at once. */
     createContent: build.mutation<ContentDetailDto, { type: ContentType; body: CreateContentRequest }>({
       query: ({ type, body }) => ({ url: ContentRoutes.create(type), method: 'POST', body }),
       invalidatesTags: (_result, _error, { type }) => ['Content', gridTag(type)],
+    }),
+
+    /** The system codes of a type and the languages each has; refetched after any change to the type. */
+    contentCodes: build.query<ContentCodeDto[], ContentType>({
+      query: (type) => ({ url: ContentRoutes.codes(type) }),
+      providesTags: ['Content'],
     }),
 
     /** Takes the live version out of use; every cached version of the type is refetched. */
@@ -73,6 +80,7 @@ export const {
   useContentItemQuery,
   useUpdateContentMutation,
   useCreateContentMutation,
+  useContentCodesQuery,
   useRetireContentMutation,
   useNewContentVersionMutation,
   usePublishContentMutation,
