@@ -12,7 +12,7 @@ import { DELIVERIES_GRID_RESOURCE, useAcknowledgeDeliveriesMutation } from '@/ap
 import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
 import { DataGrid, type GridColumn, type GridToolbarContext, type GridView } from '@/components/grid';
-import { ACTION_LABELS, HOUSING_LABELS, actionLabel, channelLabel } from './deliveryLabels';
+import { HOUSING_LABELS, channelLabel } from './deliveryLabels';
 
 const claimColumn: GridColumn<DeliveryRowDto> = {
   field: 'claimNumber',
@@ -20,16 +20,20 @@ const claimColumn: GridColumn<DeliveryRowDto> = {
   value: (row) => row.claimNumber,
   render: (row) => (
     <>
-      <span className="d-block font-monospace">{row.claimNumber}</span>
-      <span className="d-block small text-secondary">
-        {row.student.displayName}
-        {row.action === 'withdraw' && ', withdrawal'}
-      </span>
+      <span className="font-monospace">{row.claimNumber}</span>
+      {row.action === 'withdraw' && <span className="small text-secondary"> (withdrawal)</span>}
     </>
   ),
   filter: 'text',
-  exportFields: ['claimNumber', 'student.lastName', 'action'],
-  width: 200,
+  exportFields: ['claimNumber', 'action'],
+  width: 170,
+};
+
+const studentColumn: GridColumn<DeliveryRowDto> = {
+  field: 'student.lastName',
+  header: 'Student',
+  value: (row) => row.student.displayName,
+  filter: 'text',
 };
 
 const institutionColumn: GridColumn<DeliveryRowDto> = {
@@ -37,15 +41,18 @@ const institutionColumn: GridColumn<DeliveryRowDto> = {
   header: 'Institution',
   value: (row) => row.institution.shortName,
   valueLabel: (value) => value,
-  render: (row) => (
-    <>
-      <span className="d-block">{row.institution.shortName}</span>
-      <span className="d-block small text-secondary">{channelLabel(row.channelType)}</span>
-    </>
-  ),
   filter: 'values',
   groupable: true,
-  exportFields: ['institution', 'channelType'],
+};
+
+const channelColumn: GridColumn<DeliveryRowDto> = {
+  field: 'channelType',
+  header: 'Channel',
+  value: (row) => row.channelType,
+  valueLabel: (value) => channelLabel(value),
+  render: (row) => channelLabel(row.channelType),
+  filter: 'values',
+  groupable: true,
 };
 
 const programColumns: GridColumn<DeliveryRowDto>[] = [
@@ -61,21 +68,22 @@ const programColumns: GridColumn<DeliveryRowDto>[] = [
   },
 ];
 
+const statusColumn: GridColumn<DeliveryRowDto> = {
+  field: 'status',
+  header: 'Status',
+  value: (row) => row.status,
+  render: (row) => <StatusBadge status={row.status} />,
+  filter: 'values',
+  groupable: true,
+};
+
 const trailingColumns: GridColumn<DeliveryRowDto>[] = [
   {
     field: 'attemptCount',
     header: 'Attempts',
     value: (row) => row.attemptCount,
-    render: (row) => (
-      <>
-        <span className="d-block tabular-nums">{row.attemptCount}</span>
-        <span className="d-block small text-secondary">
-          <DateText value={row.lastAttemptAt} empty="Not sent yet" />
-        </span>
-      </>
-    ),
+    render: (row) => <span className="tabular-nums">{row.attemptCount}</span>,
     filter: 'number',
-    exportFields: ['attemptCount', 'lastAttemptAt'],
     align: 'end',
   },
   {
@@ -88,40 +96,22 @@ const trailingColumns: GridColumn<DeliveryRowDto>[] = [
     width: 260,
   },
   {
-    field: 'acknowledgedAt',
-    header: 'Acknowledged',
-    value: (row) => row.acknowledgedAt,
-    render: (row) =>
-      row.acknowledgedAt ? (
-        <>
-          <span className="d-block">
-            <DateText value={row.acknowledgedAt} format="date" />
-          </span>
-          {row.acknowledgedBy && <span className="d-block small text-secondary">by {row.acknowledgedBy}</span>}
-        </>
-      ) : (
-        ''
-      ),
+    field: 'lastAttemptAt',
+    header: 'Last attempt',
+    value: (row) => row.lastAttemptAt,
+    render: (row) => <DateText value={row.lastAttemptAt} empty="Not sent yet" />,
     filter: 'date',
-    exportFields: ['acknowledgedAt', 'acknowledgedBy'],
-  },
-  {
-    field: 'status',
-    header: 'Status',
-    value: (row) => row.status,
-    render: (row) => <StatusBadge status={row.status} />,
-    filter: 'values',
-    groupable: true,
-  },
-  {
-    field: 'action',
-    header: 'Record',
-    value: (row) => row.action,
-    valueLabel: (value) => ACTION_LABELS[value] ?? value,
-    render: (row) => actionLabel(row),
-    filter: 'values',
   },
 ];
+
+const acknowledgedColumn: GridColumn<DeliveryRowDto> = {
+  field: 'acknowledgedAt',
+  header: 'Acknowledged',
+  value: (row) => row.acknowledgedAt,
+  render: (row) => <DateText value={row.acknowledgedAt} format="date" empty="Waiting" />,
+  filter: 'date',
+  exportFields: ['acknowledgedAt', 'acknowledgedBy'],
+};
 
 const views: GridView[] = [
   {
@@ -149,7 +139,14 @@ export function DeliveriesPage() {
   const [acknowledge, acknowledging] = useAcknowledgeDeliveriesMutation();
   const [result, setResult] = useState<AcknowledgeResultDto | null>(null);
   const columns = useMemo(
-    () => [claimColumn, ...(college ? programColumns : [institutionColumn]), ...trailingColumns],
+    () => [
+      claimColumn,
+      studentColumn,
+      ...(college ? programColumns : [institutionColumn, channelColumn]),
+      statusColumn,
+      ...trailingColumns,
+      acknowledgedColumn,
+    ],
     [college],
   );
 

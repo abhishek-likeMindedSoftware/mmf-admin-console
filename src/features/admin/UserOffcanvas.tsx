@@ -61,6 +61,8 @@ export function UserOffcanvas({ user, roles, institutions, canGrantSuperAdmin, o
   const error = created.error ?? updated.error ?? reset.error;
   const busy = created.isLoading || updated.isLoading || reset.isLoading;
   const isNew = !user;
+  // The same permission as granting the Super Administrator role; the API enforces it.
+  const canEditEmail = isNew || canGrantSuperAdmin;
   const resolver = useMemo(() => zodResolver(userSchema(isNew)), [isNew]);
 
   const {
@@ -140,6 +142,7 @@ export function UserOffcanvas({ user, roles, institutions, canGrantSuperAdmin, o
       body: {
         firstName: values.firstName,
         lastName: values.lastName,
+        email: canEditEmail ? values.email : null,
         phoneNumber,
         roles: values.roles,
         institutionCode,
@@ -238,8 +241,12 @@ export function UserOffcanvas({ user, roles, institutions, canGrantSuperAdmin, o
               type="email"
               autoComplete="off"
               maxLength={EMAIL_MAX}
-              readOnly={!isNew}
-              hint={isNew ? 'They can sign in with this or the username.' : 'The email cannot change. Add a new user instead.'}
+              readOnly={!canEditEmail}
+              hint={
+                canEditEmail
+                  ? 'They can sign in with this or the username.'
+                  : 'Only a Super Administrator can change the email.'
+              }
               error={errors.email?.message}
               {...register('email')}
             />

@@ -222,8 +222,10 @@ export interface CreateUserRequest {
   reason: string;
 }
 
-/** The email, username and password do not change here. */
+/** The username and password do not change here. The email changes only for a Super Administrator. */
 export interface UpdateUserRequest {
+  /** Null or the current email changes nothing. */
+  email?: string | null;
   firstName: string;
   lastName: string;
   phoneNumber: string | null;
