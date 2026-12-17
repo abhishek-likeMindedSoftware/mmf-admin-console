@@ -14,12 +14,9 @@ import {
   type TaskDto,
   formatDate,
   humanize,
-  toApiError,
-  useErrorMessage,
 } from '@mmf/shared';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { downloadStudentDocument } from '@/api/documentRequestsApi';
 import {
   useStudentCorrectionsQuery,
   useStudentMessagesQuery,
@@ -28,6 +25,7 @@ import {
   useStudentTasksDocumentsQuery,
 } from '@/api/studentsApi';
 import { paths } from '@/app/paths';
+import { DocumentActions } from '@/components/DocumentActions';
 import { EmailBodyFrame } from '@/components/EmailBodyFrame';
 import { Pager } from '@/components/Pager';
 import { CorrectionOffcanvas } from '@/features/corrections/CorrectionOffcanvas';
@@ -40,7 +38,7 @@ export function TasksDocumentsTab({ studentId }: { studentId: string }) {
   const tab = useStudentTasksDocumentsQuery(studentId);
   if (tab.isLoading) return <LoadingPlaceholder label="Loading the tasks and documents" lines={6} />;
   if (tab.error || !tab.data) return <ErrorState error={tab.error} onRetry={() => void tab.refetch()} />;
-  const { tasks, documents, requests } = tab.data;
+  const { tasks, requests } = tab.data;
   return (
     <div className="row g-4">
       <div className="col-12">
@@ -52,7 +50,7 @@ export function TasksDocumentsTab({ studentId }: { studentId: string }) {
           )}
         </SectionCard>
       </div>
-      <div className="col-12 col-xl-6">
+      <div className="col-12">
         <SectionCard
           title="Document requests"
           description="What staff asked the student to upload."
@@ -69,16 +67,24 @@ export function TasksDocumentsTab({ studentId }: { studentId: string }) {
           )}
         </SectionCard>
       </div>
-      <div className="col-12 col-xl-6">
-        <SectionCard title="Documents" description="Files on the student's record, newest first.">
-          {documents.length === 0 ? (
-            <EmptyState title="No documents" icon="bi-file-earmark" />
-          ) : (
-            <DocumentsTable documents={documents} />
-          )}
-        </SectionCard>
-      </div>
     </div>
+  );
+}
+
+/** The Documents tab: every file on the student's record, with View (pop-up frame) and Download. */
+export function DocumentsTab({ studentId }: { studentId: string }) {
+  const tab = useStudentTasksDocumentsQuery(studentId);
+  if (tab.isLoading) return <LoadingPlaceholder label="Loading the documents" lines={5} />;
+  if (tab.error || !tab.data) return <ErrorState error={tab.error} onRetry={() => void tab.refetch()} />;
+  const { documents } = tab.data;
+  return (
+    <SectionCard title="Documents" description="Files on the student's record, newest first.">
+      {documents.length === 0 ? (
+        <EmptyState title="No documents" icon="bi-file-earmark" />
+      ) : (
+        <DocumentsTable documents={documents} />
+      )}
+    </SectionCard>
   );
 }
 
@@ -168,7 +174,7 @@ function DocumentsTable({ documents }: { documents: StudentDocumentDto[] }) {
             <th scope="col">From</th>
             <th scope="col">Uploaded</th>
             <th scope="col">
-              <span className="visually-hidden">Download</span>
+              <span className="visually-hidden">Actions</span>
             </th>
           </tr>
         </thead>
@@ -184,50 +190,13 @@ function DocumentsTable({ documents }: { documents: StudentDocumentDto[] }) {
                 <DateText value={document.uploadedAt} />
               </td>
               <td className="text-end">
-                <DownloadButton document={document} />
+                <DocumentActions document={document} />
               </td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
-  );
-}
-
-/** Downloads one file through the API (audited); a failure shows under the button. */
-function DownloadButton({ document }: { document: StudentDocumentDto }) {
-  const messageFor = useErrorMessage();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const download = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await downloadStudentDocument(document.id, document.fileName);
-    } catch (failure) {
-      setError(messageFor(toApiError(failure)));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-      <button
-        type="button"
-        className="btn btn-sm btn-outline-primary"
-        disabled={busy}
-        aria-busy={busy}
-        aria-label={`Download ${document.fileName}`}
-        onClick={() => void download()}
-      >
-        <i className="bi bi-download" aria-hidden="true" />
-      </button>
-      {error && (
-        <span className="d-block small text-danger" role="alert">
-          {error}
-        </span>
-      )}
-    </>
   );
 }
 

@@ -3,19 +3,20 @@ import { type ConsoleDocumentRequestDetailDto, DateField, EditOffcanvas, FormAle
 import { Controller, useForm } from 'react-hook-form';
 import { useCreateDocumentRequestMutation } from '@/api/documentRequestsApi';
 import { INSTRUCTIONS_MAX, type NewRequestForm, newRequestSchema, studentRequestSchema, TITLE_MAX, toCreateRequest } from './documentRequests';
+import { StudentPicker } from './StudentPicker';
 
 const FORM_ID = 'new-document-request-form';
 
 export interface NewDocumentRequestOffcanvasProps {
-  /** A college user may only ask students who have an offer from their college. */
+  /** The college's short name for a college user, who picks from the students who claimed a spot there; null for DHE staff, who pick from all. */
   college: string | null;
-  /** Set from Student 360: the student is known, so there is no SASID to enter. */
+  /** Set from Student 360, a claim or a delivery: the student is known, so there is nobody to pick. */
   student?: { id: string; name: string };
   onCreated: (request: ConsoleDocumentRequestDetailDto) => void;
   onClose: () => void;
 }
 
-/** Ask a student for a document. The student sees it in their checklist and Documents, and gets a notice. */
+/** Ask a student for a document, picking the student from a list. The student sees it in their checklist and Documents, and gets a notice. */
 export function NewDocumentRequestOffcanvas({ college, student, onCreated, onClose }: NewDocumentRequestOffcanvasProps) {
   const [create, created] = useCreateDocumentRequestMutation();
   const messageFor = useErrorMessage();
@@ -26,7 +27,7 @@ export function NewDocumentRequestOffcanvas({ college, student, onCreated, onClo
     formState: { errors },
   } = useForm<NewRequestForm>({
     resolver: zodResolver(student ? studentRequestSchema : newRequestSchema),
-    defaultValues: { sasid: '', title: '', instructions: '', dueDate: '' },
+    defaultValues: { studentId: '', title: '', instructions: '', dueDate: '' },
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -55,14 +56,12 @@ export function NewDocumentRequestOffcanvas({ college, student, onCreated, onClo
         {student ? (
           <p className="fw-semibold">For {student.name}</p>
         ) : (
-          <TextField
-            label="Student's SASID"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={12}
-            hint={college ? `A student with an offer from ${college}.` : undefined}
-            error={errors.sasid?.message}
-            {...register('sasid')}
+          <Controller
+            control={control}
+            name="studentId"
+            render={({ field }) => (
+              <StudentPicker value={field.value} onChange={field.onChange} error={errors.studentId?.message} college={college} />
+            )}
           />
         )}
         <TextField

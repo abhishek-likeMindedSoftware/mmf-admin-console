@@ -75,8 +75,11 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
   const [newVersion, versioned] = useNewProfileTemplateVersionMutation();
   const [publish, published] = usePublishProfileTemplateMutation();
   const [retire, retired] = useRetireProfileTemplateMutation();
-  const editable = allowed(template, 'Edit');
-  const problems = useProfileTemplateProblemsQuery(template.id, { skip: !allowed(template, 'Publish') });
+  // Claim questions are managed on Our Claim Questions, so this builder only shows them.
+  const managedElsewhere = template.purpose === 'ClaimQuestions';
+  const can = (action: Parameters<typeof allowed>[1]) => !managedElsewhere && allowed(template, action);
+  const editable = can('Edit');
+  const problems = useProfileTemplateProblemsQuery(template.id, { skip: !can('Publish') });
   const close = () => setPanel(null);
   /** Another version of this template that is a draft: where changes are made while this one stays live. */
   const draft = editable ? undefined : template.otherVersions.find((item) => item.status === 'Draft');
@@ -125,7 +128,7 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
                 Edit draft (version {draft.version})
               </Link>
             )}
-            {allowed(template, 'NewVersion') && (
+            {can('NewVersion') && (
               <button
                 type="button"
                 className="btn btn-primary"
@@ -137,12 +140,12 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
                 Edit template
               </button>
             )}
-            {allowed(template, 'Retire') && (
+            {can('Retire') && (
               <button type="button" className="btn btn-outline-danger" onClick={() => setPanel({ kind: 'retire' })}>
                 Retire
               </button>
             )}
-            {allowed(template, 'Publish') && (
+            {can('Publish') && (
               <button type="button" className="btn btn-primary" onClick={() => setPanel({ kind: 'publish' })}>
                 Publish
               </button>
@@ -151,13 +154,19 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
         }
       />
       <FormAlert message={versioned.error ? messageFor(versioned.error) : undefined} />
-      {!editable && template.status !== 'Draft' && (
+      {managedElsewhere && (
+        <p className="alert alert-info">
+          Claim questions are changed on <Link to={paths.claimForms}>Our Claim Questions</Link>, for DHE and for each college. This page only shows
+          this version.
+        </p>
+      )}
+      {!managedElsewhere && !editable && template.status !== 'Draft' && (
         <p className="alert alert-info">
           {template.status === 'Published'
             ? 'This version is live, so it cannot change.'
             : 'This version is retired and no longer used.'}
           {draft && ` Changes are made in the draft, version ${String(draft.version)}, and go live when it is published.`}
-          {allowed(template, 'NewVersion') &&
+          {can('NewVersion') &&
             ' Edit template makes a draft copy where you add, change and remove sections and questions. Students keep seeing this version until you publish the draft.'}
         </p>
       )}

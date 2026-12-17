@@ -53,6 +53,8 @@ export const consoleErrorMessages: ErrorMessageMap = {
     'Students have already answered this, so its key, type and choices are fixed, and it cannot be turned off while a published template uses it. Create a new question instead.',
   CONTENT_DRAFT_EXISTS: 'A draft of this item already exists.',
   CONTENT_TRANSLATION_EXISTS: 'This item already exists in that language.',
+  CONTENT_NOT_PUBLISHED: 'Only the live version can be retired.',
+  CONTENT_KEY_EXISTS: 'An item with this code already exists. Choose another code.',
   CONTENT_MERGE_FIELD_UNKNOWN: 'The text uses a merge field that does not exist.',
   TEMPLATE_NOT_DOCX: 'Upload a Word file (.docx).',
   TEMPLATE_TOO_LARGE: 'The file is larger than 10 MB.',

@@ -477,7 +477,10 @@ export function DynamicForm({
 
   const notify = useRef(onValuesChange);
   notify.current = onValuesChange;
-  useEffect(() => notify.current?.(state), [state]);
+  // A block body: the effect must return nothing (a callback's result would be taken as a clean-up function).
+  useEffect(() => {
+    notify.current?.(state);
+  }, [state]);
 
   const serverByKey = useMemo(() => {
     const map = new Map<string, string[]>();

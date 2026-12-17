@@ -1,4 +1,4 @@
-import type { GridResult, SaveReferenceRequest } from '@mmf/shared';
+import type { GridResult, HighSchoolDto, ProgramRefDto, SaveReferenceRequest } from '@mmf/shared';
 import type { ReferenceSet, RuleSet } from '@/app/paths';
 import { baseApi } from './baseApi';
 
@@ -43,6 +43,24 @@ export const referenceApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, set) => [{ type: 'Grid', id: referenceResource(set) }],
     }),
 
+    /** The active high schools by name, for Add Student. A pick list holds at most one grid page. */
+    highSchools: build.query<HighSchoolDto[], void>({
+      query: () => ({ url: `/console/${referenceResource('high-schools')}`, params: { pageSize: PICK_LIST_SIZE, sort: 'name:asc' } }),
+      transformResponse: (result: GridResult<HighSchoolDto>) => result.items.filter((school) => school.isActive),
+      providesTags: [{ type: 'Grid', id: referenceResource('high-schools') }],
+    }),
+
+    /** The active direct admission programs of one college, for Add Offer. */
+    institutionPrograms: build.query<ProgramRefDto[], string>({
+      query: (institutionCode) => ({
+        url: `/console/${referenceResource('programs')}`,
+        params: { pageSize: PICK_LIST_SIZE, sort: 'name:asc', filter: `institutionCode:eq:${institutionCode}` },
+      }),
+      transformResponse: (result: GridResult<ProgramRefDto>) =>
+        result.items.filter((program) => program.isActive && program.directAdmissionEligible),
+      providesTags: [{ type: 'Grid', id: referenceResource('programs') }],
+    }),
+
     saveReference: build.mutation<Saved, { set: ReferenceApiSet; id: string | null; body: SaveReferenceRequest<object> }>({
       query: ({ set, id, body }) => ({
         url: id ? `/console/${referenceResource(set)}/${encodeURIComponent(id)}` : `/console/${referenceResource(set)}`,
@@ -60,4 +78,10 @@ export const referenceApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useReferencePickListQuery, useReferenceRowsQuery, useSaveReferenceMutation } = referenceApi;
+export const {
+  useHighSchoolsQuery,
+  useInstitutionProgramsQuery,
+  useReferencePickListQuery,
+  useReferenceRowsQuery,
+  useSaveReferenceMutation,
+} = referenceApi;

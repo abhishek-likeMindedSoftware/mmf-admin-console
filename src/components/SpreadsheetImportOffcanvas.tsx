@@ -61,7 +61,7 @@ export function SpreadsheetImportOffcanvas<T extends { skipped: SkippedItem[] }>
     try {
       await downloadTemplate();
     } catch (failure) {
-      setProblem(messageFor(failure as ApiError));
+      setProblem(messageFor(failure));
     }
   };
 
@@ -105,7 +105,7 @@ export function SpreadsheetImportOffcanvas<T extends { skipped: SkippedItem[] }>
           type="file"
           accept=".xlsx,.csv"
           hint={hint}
-          onChange={(event) => setFile((event.target as HTMLInputElement).files?.[0] ?? null)}
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
       </form>
     </EditOffcanvas>

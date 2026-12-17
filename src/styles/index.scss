@@ -3,7 +3,7 @@
 
 $mmf-shell-breakpoint: 1024px;
 // The customer design: a white top bar and white side menu around a light grey canvas.
-$mmf-console-topbar-height: 56px;
+$mmf-console-topbar-height: 64px;
 $mmf-canvas: #f5f7fa;
 $mmf-nav-hover: #f1f4f8;
 $mmf-nav-active: #e8eef6;
@@ -68,6 +68,54 @@ $mmf-muted: #5b6770;
   &:hover {
     background: $mmf-nav-hover;
     color: $body-color;
+  }
+}
+
+// The count on the notification bell and on side menu items (what waits on the user). Danger red with white text.
+.mmf-bell {
+  position: relative;
+}
+
+.mmf-bell-badge,
+.mmf-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 0.625rem;
+  background: $danger;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mmf-bell-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.mmf-nav-badge {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+// In the icon rail the badge sits on the corner of the icon.
+.is-rail .mmf-nav-link {
+  position: relative;
+
+  .mmf-nav-badge {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.25rem;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.25rem;
+    font-size: 0.625rem;
   }
 }
 
@@ -647,3 +695,347 @@ $mmf-muted: #5b6770;
   max-height: 16rem;
   overflow-y: auto;
 }
+
+// ---------- Modern look (polish layer: rounder, softer, lighter; no layout or behavior changes) ----------
+$mmf-radius-lg: 0.75rem;
+$mmf-shadow-sm: 0 1px 2px rgb(21 62 90 / 6%), 0 1px 3px rgb(21 62 90 / 8%);
+$mmf-shadow-md: 0 4px 16px rgb(21 62 90 / 10%);
+
+:root {
+  --bs-font-sans-serif: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --bs-border-radius: 0.5rem;
+  --bs-border-radius-lg: #{$mmf-radius-lg};
+  --bs-body-bg: #{$mmf-canvas};
+}
+
+body {
+  background: $mmf-canvas;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  letter-spacing: -0.01em;
+  color: $dark;
+}
+
+.mmf-page-title {
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+// Top bar and side menu: white, with a soft edge instead of hard borders.
+.mmf-topbar {
+  border-bottom: 0;
+  box-shadow: $mmf-shadow-sm;
+}
+
+.mmf-sidenav {
+  border-right: 0;
+  box-shadow: 1px 0 0 $border-color;
+}
+
+.mmf-nav-group-toggle {
+  color: $mmf-muted;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mmf-nav-link {
+  margin: 0.125rem 0.625rem;
+  padding: 0.375rem 0.75rem 0.375rem 1rem;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &.active {
+    background: $mmf-nav-active;
+    box-shadow: none;
+  }
+}
+
+.is-rail .mmf-nav-link {
+  margin-inline: 0.5rem;
+}
+
+// Cards: white, rounded, softly lifted.
+.card,
+.mmf-card {
+  border: 1px solid rgb(217 225 232 / 70%);
+  border-radius: $mmf-radius-lg;
+  background: #fff;
+  box-shadow: $mmf-shadow-sm;
+}
+
+.card-header {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid $border-color;
+  background: transparent;
+  font-weight: 600;
+}
+
+.mmf-accent-card {
+  border-left-width: 4px;
+}
+
+// Buttons and fields.
+.btn {
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+
+  &.btn-sm {
+    min-height: 2rem;
+  }
+
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow: $mmf-shadow-md;
+}
+
+.form-control,
+.form-select {
+  min-height: 2.5rem;
+  border-color: #c9d4de;
+  border-radius: 0.5rem;
+
+  &:focus {
+    border-color: $primary;
+  }
+}
+
+// Tables and the DataGrid: quiet header, row hover, no heavy lines.
+.table {
+  --bs-table-hover-bg: #{$mmf-nav-hover};
+
+  > thead > tr > th {
+    border-bottom: 1px solid $border-color;
+    color: $mmf-muted;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  > tbody > tr > td {
+    border-color: #edf1f5;
+  }
+}
+
+.mmf-grid-body {
+  border-radius: 0.5rem;
+
+  thead th,
+  thead td,
+  .mmf-grid-frozen {
+    background: #fafbfd;
+  }
+}
+
+.badge {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.dropdown-menu,
+.offcanvas,
+.modal-content {
+  border-color: transparent;
+  box-shadow: 0 12px 40px rgb(21 62 90 / 18%);
+}
+
+.dropdown-menu,
+.modal-content {
+  border-radius: $mmf-radius-lg;
+}
+
+.nav-tabs .nav-link,
+.nav-pills .nav-link {
+  border-radius: 0.5rem 0.5rem 0 0;
+  color: $mmf-muted;
+  font-weight: 600;
+
+  &.active {
+    color: $primary;
+  }
+}
+
+.mmf-link-row {
+  transition: background-color 0.15s ease;
+}
+
+.mmf-auth-card {
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: $mmf-shadow-md;
+}
+
+// ---------- Responsive safety net ----------
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+.mmf-main {
+  overflow-wrap: anywhere;
+
+  .table-responsive,
+  .mmf-grid-body {
+    max-width: 100%;
+  }
+
+  > * {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .mmf-page-title {
+    font-size: 1.375rem;
+  }
+
+  .mmf-main .btn-toolbar,
+  .mmf-main .d-flex.gap-2 {
+    flex-wrap: wrap;
+  }
+
+  .mmf-grid-search {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .mmf-grid-body {
+    max-height: 60vh;
+  }
+
+  .mmf-user-toggle {
+    max-width: 3rem;
+    overflow: hidden;
+  }
+
+  .offcanvas {
+    max-width: 100vw;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .mmf-main {
+    padding: 0.75rem;
+  }
+
+  .mmf-topbar {
+    padding-inline: 0.25rem 0.5rem;
+  }
+
+  .mmf-topbar-college,
+  .mmf-env-badge {
+    display: none;
+  }
+}
+
+// ---------- Brand lockup (seal, wordmark, app name; as in the student portal header) ----------
+$mmf-future-green: #1f6b4b;
+
+.mmf-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.mmf-seal {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+
+.mmf-lockup-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+
+  strong {
+    color: $primary;
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  > span {
+    color: $mmf-muted;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+}
+
+.mmf-lockup-future {
+  color: $mmf-future-green;
+}
+
+.mmf-lockup.is-light {
+  .mmf-seal {
+    filter: brightness(0) invert(1);
+    opacity: 0.92;
+  }
+
+  .mmf-lockup-text {
+    strong {
+      color: #fff;
+      font-size: 1.25rem;
+    }
+
+    > span {
+      color: rgb(255 255 255 / 80%);
+    }
+  }
+
+  .mmf-lockup-future {
+    color: #7fe0ab;
+  }
+}
+
+// The green rule across the top of the console, as on the portal.
+.mmf-topbar {
+  border-top: 3px solid $mmf-future-green;
+}
+
+@media (max-width: 575.98px) {
+  .mmf-topbar .mmf-lockup-text > span,
+  .mmf-topbar .mmf-seal {
+    display: none;
+  }
+}
+
+/* Messages: Skype-style conversation list and chat (same look as the student portal). */
+.mmf-chat-search { position: relative; }
+.mmf-chat-search > .bi { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--bs-secondary-color); pointer-events: none; }
+.mmf-chat-search .form-control { padding-left: 2.25rem; border-radius: 999px; }
+.mmf-chat-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--bs-primary); color: #fff; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; flex: none; }
+.mmf-threads { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.mmf-threads a { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-radius: 0.5rem; text-decoration: none; color: var(--bs-body-color); }
+.mmf-threads a:hover { background: var(--bs-light-bg-subtle, #edf7fd); }
+.mmf-threads a.active { background: var(--bs-primary-bg-subtle); }
+.mmf-threads .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.mmf-threads .subj { font-size: 0.9rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmf-threads .subj.unread { font-weight: 700; }
+.mmf-threads small { color: var(--bs-secondary-color); font-size: 0.75rem; white-space: nowrap; }
+.mmf-threads .txt > small { overflow: hidden; text-overflow: ellipsis; }
+.mmf-chat { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--bs-border-color); border-radius: 0.75rem; overflow: hidden; min-height: 420px; }
+.mmf-chat-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bs-border-color); background: var(--bs-light, #edf7fd); }
+.mmf-chat-head h2 { font-size: 1rem; margin: 0; }
+.mmf-chat-head small { color: var(--bs-secondary-color); }
+.mmf-chat-body { list-style: none; margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1; max-height: 52vh; overflow-y: auto; background: var(--bs-tertiary-bg); }
+.mmf-chat-body li { display: flex; }
+.mmf-chat-body li.me { justify-content: flex-end; }
+.mmf-chat-body .bubble { max-width: 78%; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: #fff; border: 1px solid var(--bs-border-color); }
+.mmf-chat-body li.me .bubble { background: var(--bs-primary); color: #fff; border-color: var(--bs-primary); border-radius: 14px 14px 4px 14px; }
+.mmf-chat-body .who { font-size: 0.72rem; font-weight: 700; opacity: 0.8; margin-bottom: 2px; }
+.mmf-chat-body .text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.9rem; }
+.mmf-chat-body .when { font-size: 0.7rem; opacity: 0.7; margin-top: 4px; }
+.mmf-chat-reply { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; padding: 12px 14px; border-top: 1px solid var(--bs-border-color); }
+.mmf-chat-closed { margin: 0; padding: 12px 16px; border-top: 1px solid var(--bs-border-color); color: var(--bs-secondary-color); font-size: 0.875rem; }

@@ -78,7 +78,9 @@ export const ContentRoutes = {
   /** The grid resource of a type (`DataGrid`), under /console. */
   resource: (type: string) => `content/${type}`,
   item: (type: string, id: string) => `/console/content/${type}/${encodeURIComponent(id)}`,
-  itemAction: (type: string, id: string, action: 'new-version' | 'publish' | 'translate') =>
+  /** POST creates a new item of the type (acknowledgments only). */
+  create: (type: string) => `/console/content/${type}`,
+  itemAction: (type: string, id: string, action: 'new-version' | 'publish' | 'translate' | 'retire') =>
     `/console/content/${type}/${encodeURIComponent(id)}/${action}`,
   preview: '/console/content/preview',
 } as const;
@@ -100,6 +102,8 @@ export const SettingsRoutes = {
 
 /** The Student 360 tabs and Edit contact (DHE_CONSOLE_PLAN.md section 8.3). */
 export const StudentRoutes = {
+  root: '/console/students',
+  student: (id: string) => `/console/students/${encodeURIComponent(id)}`,
   tab: (
     id: string,
     tab:
@@ -118,6 +122,12 @@ export const StudentRoutes = {
     `/console/students/${encodeURIComponent(id)}/notification-log/${encodeURIComponent(logId)}`,
 } as const;
 
+/** The Institution detail page (DHE staff, read-only; changes go through Reference Data and the claim forms). */
+export const InstitutionRoutes = {
+  institution: (id: string) => `/console/institutions/${encodeURIComponent(id)}`,
+  tab: (id: string, tab: 'history') => `/console/institutions/${encodeURIComponent(id)}/${tab}`,
+} as const;
+
 /** Profile corrections (Program Administrators and Operations Analysts). */
 export const CorrectionRoutes = {
   approve: (id: string) => `/console/corrections/${encodeURIComponent(id)}/approve`,
@@ -126,6 +136,7 @@ export const CorrectionRoutes = {
 
 /** The Offers pages: every offer for DHE staff; Withdraw for Program Administrators. */
 export const OfferRoutes = {
+  root: '/console/offers',
   offer: (id: string) => `/console/offers/${encodeURIComponent(id)}`,
   withdraw: (id: string) => `/console/offers/${encodeURIComponent(id)}/withdraw`,
 } as const;
@@ -164,6 +175,7 @@ export const ThreadRoutes = {
 /** Document requests: every one for DHE, a college's own for its user (the API scopes by the token). */
 export const DocumentRequestRoutes = {
   list: '/console/document-requests',
+  students: '/console/document-requests/students',
   detail: (id: string) => `/console/document-requests/${encodeURIComponent(id)}`,
   accept: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/accept`,
   returnIt: (id: string) => `/console/document-requests/${encodeURIComponent(id)}/return`,
@@ -181,6 +193,11 @@ export const DemoRoutes = {
 /** The console home page (DHE_CONSOLE_PLAN.md section 8.3 "Lookups and overview"). */
 export const OverviewRoutes = {
   overview: '/console/overview',
+} as const;
+
+/** The side menu badges and the notification bell (DHE_CONSOLE_PLAN.md section 8.3 "Lookups and overview"). */
+export const AttentionRoutes = {
+  attention: '/console/attention',
 } as const;
 
 /** The standard reports (DHE_CONSOLE_PLAN.md section 8.3 "Reports"): JSON, or a CSV or Excel file with `format`. */

@@ -5,19 +5,18 @@ const heading = (name: string) => screen.findByRole('heading', { level: 1, name 
 const REASON = 'Collecting this for the Fall 2027 term';
 
 describe('Profile templates', () => {
-  it('lets the Super Admin build a template with a new section and question, then publish it', async () => {
+  it('lets the Super Admin build a template with a new section and question, then publish it (claim questions are not offered here)', async () => {
     signedInAs('superadmin@example.org');
     const { user } = renderApp('/profile-templates');
     await heading('Profile Templates');
 
     await user.click(screen.getByRole('button', { name: 'New template' }));
     let panel = await screen.findByRole('dialog', { name: 'New template' });
-    await user.type(within(panel).getByLabelText('Name'), 'Worcester State claim');
-    await user.selectOptions(within(panel).getByLabelText('Purpose'), 'ClaimQuestions');
-    await user.selectOptions(within(panel).getByLabelText('College'), 'WSU');
-    expect(within(panel).getByLabelText(/^Code/)).toHaveValue('worcester_state_claim');
+    await user.type(within(panel).getByLabelText('Name'), 'Housing profile');
+    expect(within(panel).queryByRole('option', { name: 'Claim questions' })).not.toBeInTheDocument();
+    expect(within(panel).getByLabelText(/^Code/)).toHaveValue('housing_profile');
     await user.click(within(panel).getByRole('button', { name: 'Create template' }));
-    await heading('Worcester State claim');
+    await heading('Housing profile');
 
     // An empty draft cannot publish.
     await user.click(screen.getByRole('button', { name: 'Publish' }));

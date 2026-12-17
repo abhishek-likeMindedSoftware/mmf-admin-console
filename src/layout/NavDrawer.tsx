@@ -1,7 +1,7 @@
 import { type ReactNode, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@mmf/shared';
-import { APP_NAME, PRODUCT_NAME } from '@/config/env';
+import { BrandLockup } from './BrandLockup';
 
 export interface NavDrawerProps {
   open: boolean;
@@ -29,7 +29,7 @@ export function NavDrawer({ open, onClose, children }: NavDrawerProps) {
       >
         <div className="mmf-nav-drawer-header">
           <span className="mmf-brand">
-            {PRODUCT_NAME} · {APP_NAME}
+            <BrandLockup size={32} />
           </span>
           <button type="button" className="btn-close mmf-icon-button" aria-label="Close navigation" onClick={onClose} />
         </div>

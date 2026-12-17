@@ -6,9 +6,6 @@ import { apiClient } from './client';
 
 const FILE_NAME = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i;
 
-/** How long a PDF opened in a new tab keeps its object URL: long enough for the tab to load it. */
-const OPEN_URL_LIFETIME_MS = 60_000;
-
 export interface FetchedFile {
   blob: Blob;
   /** The server's file name from Content-Disposition, or the fallback. */
@@ -99,26 +96,49 @@ export async function openStoredFile(
   }
 }
 
+/** A URL a frame or link can load, and the call that frees it when the viewer closes. */
+export interface FileSource {
+  url: string;
+  release: () => void;
+}
+
+/** A fetched file shown from an object URL (a PDF preview in the pop-up frame); `file` is kept so the viewer can save it. */
+export interface FetchedFileSource extends FileSource {
+  file: FetchedFile;
+}
+
+/** GETs a file from the API and makes an object URL for a frame. Call `release` when the viewer closes. Failures as for `fetchFile`. */
+export async function fetchFileSource(url: string, fallbackName: string): Promise<FetchedFileSource> {
+  const file = await fetchFile(url, fallbackName);
+  const objectUrl = URL.createObjectURL(file.blob);
+  return { url: objectUrl, release: () => URL.revokeObjectURL(objectUrl), file };
+}
+
+const downloadLink = (linkUrl: string) => `${linkUrl}${linkUrl.includes('?') ? '&' : '?'}download=true`;
+
 /**
- * Opens a file the API sends (a PDF preview) in a new tab. The tab is opened at once, inside the click, so the browser does
- * not block it, and shows the file when it arrives (or saves it when the tab was blocked); on failure the tab closes and the
- * error is thrown.
+ * The URL to show a stored file (PDF or image) in a frame: the short-lived SAS link after the API's checks. With local
+ * storage there is no link, so the file is fetched with the bearer token and shown from an object URL.
  */
-export async function openFileInNewTab(url: string, fallbackName: string): Promise<void> {
-  const tab = window.open('', '_blank');
-  if (tab) tab.opener = null;
-  try {
-    const file = await fetchFile(url, fallbackName);
-    if (!tab) {
-      // The browser blocked the new tab: save the file instead.
-      saveFile(file);
-      return;
-    }
-    const objectUrl = URL.createObjectURL(file.blob);
-    tab.location.href = objectUrl;
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), OPEN_URL_LIFETIME_MS);
-  } catch (error) {
-    tab?.close();
-    throw error;
+export async function getStoredFileViewUrl(linkUrl: string, fileUrl: string, fallbackName: string): Promise<FileSource> {
+  const { url } = (await apiClient.http.get<FileLinkResponse>(linkUrl)).data.data;
+  if (url) return { url, release: () => undefined };
+  const { blob } = await fetchFile(fileUrl, fallbackName);
+  const objectUrl = URL.createObjectURL(blob);
+  return { url: objectUrl, release: () => URL.revokeObjectURL(objectUrl) };
+}
+
+/** Saves a stored file: the SAS link is asked for as an attachment, so the browser downloads it instead of showing it. */
+export async function downloadStoredFile(linkUrl: string, fileUrl: string, fallbackName: string): Promise<void> {
+  const { url } = (await apiClient.http.get<FileLinkResponse>(downloadLink(linkUrl))).data.data;
+  if (!url) {
+    saveFile(await fetchFile(fileUrl, fallbackName));
+    return;
   }
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fallbackName;
+  document.body.append(link);
+  link.click();
+  link.remove();
 }

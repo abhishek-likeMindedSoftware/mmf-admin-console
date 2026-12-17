@@ -10,13 +10,15 @@ import {
   useErrorMessage,
 } from '@mmf/shared';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { useConsoleOfferQuery, useWithdrawOfferMutation } from '@/api/offersApi';
+import { Link, useNavigate, useParams } from 'react-router';
+import { useConsoleOfferQuery, useDeleteOfferMutation, useWithdrawOfferMutation } from '@/api/offersApi';
 import { paths } from '@/app/paths';
+import { useCan } from '@/auth/useCan';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
 import { findAction } from '@/features/work-queue/workQueue';
 
 const WITHDRAW = 'Withdraw';
+const DELETE = 'Delete';
 
 /** `/offers/:id` One offer (DHE_CONSOLE_PLAN.md section 11, C6): the figures the student sees, its file and its claim. */
 export function OfferPage() {
@@ -30,9 +32,14 @@ export function OfferPage() {
 
 function Offer({ offer }: { offer: ConsoleOfferDetailDto }) {
   const messageFor = useErrorMessage();
+  const can = useCan();
+  const navigate = useNavigate();
   const [withdrawing, setWithdrawing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [withdraw, withdrawn] = useWithdrawOfferMutation();
+  const [remove, removed] = useDeleteOfferMutation();
   const withdrawState = findAction(offer.actions, WITHDRAW);
+  const deleteState = findAction(offer.actions, DELETE);
   const costs = offer.costs;
 
   const costRows: [string, number | null][] = [
@@ -65,17 +72,30 @@ function Offer({ offer }: { offer: ConsoleOfferDetailDto }) {
           { label: `${offer.student.displayName}, ${offer.institution.shortName}` },
         ]}
         actions={
-          withdrawState && (
-            <button
-              type="button"
-              className="btn btn-outline-danger"
-              disabled={!withdrawState.allowed}
-              title={withdrawState.allowed ? undefined : (withdrawState.reason ?? undefined)}
-              onClick={() => setWithdrawing(true)}
-            >
-              Withdraw offer
-            </button>
-          )
+          <div className="d-flex flex-wrap gap-2">
+            {withdrawState && (
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                disabled={!withdrawState.allowed}
+                title={withdrawState.allowed ? undefined : (withdrawState.reason ?? undefined)}
+                onClick={() => setWithdrawing(true)}
+              >
+                Withdraw offer
+              </button>
+            )}
+            {deleteState && can('offers.manage') && (
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                disabled={!deleteState.allowed}
+                title={deleteState.allowed ? undefined : (deleteState.reason ?? undefined)}
+                onClick={() => setDeleting(true)}
+              >
+                Delete offer
+              </button>
+            )}
+          </div>
         }
       />
 
@@ -212,6 +232,25 @@ function Offer({ offer }: { offer: ConsoleOfferDetailDto }) {
           <p>
             The student can no longer claim this offer and gets an in-app message. Staff cannot undo a withdrawal from the
             console.
+          </p>
+        </ReasonOffcanvas>
+      )}
+      {deleting && (
+        <ReasonOffcanvas
+          title="Delete this offer"
+          confirmLabel="Delete offer"
+          busy={removed.isLoading}
+          error={removed.error ? messageFor(removed.error) : undefined}
+          onClose={() => setDeleting(false)}
+          onConfirm={(reason) => {
+            void remove({ id: offer.id, body: { reason } }).then((response) => {
+              if (!('error' in response)) void navigate(paths.offers);
+            });
+          }}
+        >
+          <p>
+            The offer, its costs and its aid are removed from the console and the portal. The audit log keeps them. An
+            offer with a claim cannot be deleted.
           </p>
         </ReasonOffcanvas>
       )}

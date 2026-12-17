@@ -1,10 +1,12 @@
 import { type ContentRowDto, type ContentType, DateText, PageHeader, StatusBadge } from '@mmf/shared';
-import { useMemo } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { contentResource } from '@/api/contentApi';
 import { paths } from '@/app/paths';
+import { useCan } from '@/auth/useCan';
 import { DataGrid, type GridColumn, type GridView } from '@/components/grid';
 import { type ContentTypeConfig, contentTypeList, contentTypes, isContentType } from './contentTypes';
+import { NewAcknowledgmentOffcanvas } from './NewAcknowledgmentOffcanvas';
 import { useLanguageLabel } from './useLanguages';
 
 const views: GridView[] = [
@@ -24,6 +26,9 @@ export function ContentListPage() {
 }
 
 function ContentList({ config }: { config: ContentTypeConfig }) {
+  const navigate = useNavigate();
+  const canEdit = useCan()('content.edit');
+  const [adding, setAdding] = useState(false);
   const languageLabel = useLanguageLabel();
   const columns = useMemo(() => contentColumns(config, languageLabel), [config, languageLabel]);
   const rowHref = useMemo(() => (row: ContentRowDto) => paths.contentItem(config.type, row.id), [config.type]);
@@ -38,6 +43,14 @@ function ContentList({ config }: { config: ContentTypeConfig }) {
           { label: 'Content & Rules', to: paths.contentRules },
           { label: config.title },
         ]}
+        actions={
+          config.type === 'acknowledgments' && canEdit ? (
+            <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
+              <i className="bi bi-plus-lg me-1" aria-hidden="true" />
+              New acknowledgment
+            </button>
+          ) : undefined
+        }
       />
       <ContentTabs current={config.type} />
       <DataGrid
@@ -50,6 +63,15 @@ function ContentList({ config }: { config: ContentTypeConfig }) {
         searchPlaceholder={`${config.keyLabel} or ${config.titleLabel.toLowerCase()}`}
         emptyTitle={`No ${config.title.toLowerCase()} match`}
       />
+      {adding && (
+        <NewAcknowledgmentOffcanvas
+          onClose={() => setAdding(false)}
+          onDone={(draft) => {
+            setAdding(false);
+            void navigate(paths.contentItem(config.type, draft.id));
+          }}
+        />
+      )}
     </>
   );
 }

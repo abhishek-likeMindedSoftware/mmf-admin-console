@@ -4,9 +4,12 @@ import type {
   ConsoleGuardianAccessDto,
   ConsoleThreadDto,
   CorrectionDto,
+  CreateStudentRequest,
   NotificationLogDetailDto,
   NotificationLogEntryDto,
   Paged,
+  ReasonRequest,
+  Student360Dto,
   StudentTasksDocumentsTabDto,
   StudentProfileTabDto,
   UpdateStudentContactRequest,
@@ -66,6 +69,16 @@ export const studentsApi = baseApi.injectEndpoints({
       query: ({ id, logId }) => ({ url: StudentRoutes.notificationLogEntry(id, logId) }),
     }),
 
+    createStudent: build.mutation<Student360Dto, CreateStudentRequest>({
+      query: (body) => ({ url: StudentRoutes.root, method: 'POST', body }),
+      invalidatesTags: ['Students', STUDENTS_GRID],
+    }),
+
+    deleteStudent: build.mutation<null, { id: string; body: ReasonRequest }>({
+      query: ({ id, body }) => ({ url: StudentRoutes.student(id), method: 'DELETE', body }),
+      invalidatesTags: ['Students', 'Offers', STUDENTS_GRID, { type: 'Grid', id: 'offers' }],
+    }),
+
     updateStudentContact: build.mutation<StudentProfileTabDto, { id: string; body: UpdateStudentContactRequest }>({
       query: ({ id, body }) => ({ url: StudentRoutes.tab(id, 'contact'), method: 'PUT', body }),
       invalidatesTags: ['Students', STUDENTS_GRID],
@@ -83,5 +96,7 @@ export const {
   useStudentHistoryQuery,
   useStudentNotificationLogQuery,
   useStudentNotificationLogEntryQuery,
+  useCreateStudentMutation,
+  useDeleteStudentMutation,
   useUpdateStudentContactMutation,
 } = studentsApi;

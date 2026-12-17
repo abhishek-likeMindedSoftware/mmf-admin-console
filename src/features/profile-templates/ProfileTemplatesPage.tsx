@@ -136,7 +136,7 @@ export function ProfileTemplatesPage() {
     <>
       <PageHeader
         title="Profile Templates"
-        subtitle="The questions students and guardians answer in the portal, built from sections and the question bank."
+        subtitle="The questions students and guardians answer in the portal, built from sections and the question bank. Claim questions are managed on Our Claim Questions."
         breadcrumbs={[
           { label: 'Home', to: paths.overview },
           { label: 'Content & Rules', to: paths.contentRules },

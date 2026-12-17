@@ -59,3 +59,13 @@ export function toApiError(error: unknown): ApiError {
     fieldErrors: {},
   };
 }
+
+/** An `ApiError` that is also an `Error`, for code that must throw (a thrown value has to be an `Error`). */
+export type ThrowableApiError = Error & ApiError;
+
+/** Normalizes any failure like `toApiError`, as a real `Error` that still carries the API fields. */
+export function toThrowableApiError(error: unknown): ThrowableApiError {
+  if (error instanceof Error && isApiError(error)) return error;
+  const apiError = toApiError(error);
+  return Object.assign(new Error(apiError.message, { cause: error }), apiError);
+}

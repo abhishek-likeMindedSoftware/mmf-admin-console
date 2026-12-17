@@ -61,6 +61,9 @@ export interface SaveClaimQuestion {
   note?: string | null;
 }
 
+/** The id the API uses for the DHE standard form itself, the one every college without its own form uses. */
+export const STANDARD_CLAIM_FORM_ID = '00000000-0000-0000-0000-000000000000';
+
 const base = (institutionId: string) => `/console/claim-forms/${encodeURIComponent(institutionId)}`;
 
 export const claimFormsApi = baseApi.injectEndpoints({

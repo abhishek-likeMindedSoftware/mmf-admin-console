@@ -6,7 +6,7 @@ import {
   type OfferFileRecordDto,
   type OfferFileRowDto,
   type PublishPreviewDto,
-  toApiError,
+  toThrowableApiError,
 } from '@mmf/shared';
 import { baseApi } from './baseApi';
 import { apiClient } from './client';
@@ -105,7 +105,7 @@ export async function uploadOfferFile(file: File, termCode: string): Promise<Off
     if (!response.data.data) throw new Error('The upload returned no file.');
     return response.data.data;
   } catch (error) {
-    throw toApiError(error);
+    throw toThrowableApiError(error);
   }
 }
 

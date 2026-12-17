@@ -8,7 +8,7 @@ import { activeNavItem, navigation, visibleNavigation } from './navigation';
 const permissionsOf = (role: BuiltInRole) =>
   roleFixtures().find((candidate) => candidate.key === role)?.permissions ?? [];
 const labels = (role: BuiltInRole, demo = true) =>
-  visibleNavigation(permissionsOf(role), demo).flatMap((group) => group.items.map((item) => item.label));
+  visibleNavigation(permissionsOf(role), demo, role === 'InstitutionUser').flatMap((group) => group.items.map((item) => item.label));
 const groups = (role: BuiltInRole) => visibleNavigation(permissionsOf(role), true).map((group) => group.label);
 
 // Groups and names from the customer design; who sees what from DHE_CONSOLE_PLAN.md section 7.2.
@@ -68,10 +68,8 @@ describe('navigation by role', () => {
       'Overview',
       'Deliveries',
       'Document Requests',
-      'Content & Rules',
+      'Our Claim Questions',
       'Reports',
-      'Report Builder',
-      'Saved Views',
     ]);
   });
 

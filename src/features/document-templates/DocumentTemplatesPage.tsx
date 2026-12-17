@@ -12,16 +12,18 @@ import {
   StatusBadge,
   useErrorMessage,
 } from '@mmf/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   downloadDocumentTemplate,
   previewDocumentTemplate,
   useDocumentTemplatesQuery,
   usePublishDocumentTemplateMutation,
 } from '@/api/documentTemplatesApi';
+import { type FetchedFileSource, saveFile } from '@/api/fileDownload';
 import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
 import { ConfirmOffcanvas } from '@/components/ConfirmOffcanvas';
+import { DocumentPreviewModal } from '@/components/DocumentPreviewModal';
 import { useLanguageLabel, useLanguages } from '@/features/content/useLanguages';
 import { templateCodeLabel } from './documentTemplateRules';
 import { MergeFieldsPanel } from './MergeFieldsPanel';
@@ -45,6 +47,47 @@ export function DocumentTemplatesPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [fileError, setFileError] = useState<ApiError | null>(null);
   const [working, setWorking] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState<{
+    title: string;
+    source: FetchedFileSource | null;
+    loading: boolean;
+    failed: boolean;
+  } | null>(null);
+  const source = useRef<FetchedFileSource | null>(null);
+  // A close while the PDF is still loading must not show it afterwards.
+  const attempt = useRef(0);
+
+  const releasePreview = () => {
+    source.current?.release();
+    source.current = null;
+  };
+  useEffect(() => () => releasePreview(), []);
+
+  const preview = async (template: DocumentTemplateDto, title: string) => {
+    const mine = ++attempt.current;
+    setFileError(null);
+    setPreviewing({ title, source: null, loading: true, failed: false });
+    try {
+      const opened = await previewDocumentTemplate(template);
+      if (mine !== attempt.current) {
+        opened.release();
+        return;
+      }
+      releasePreview();
+      source.current = opened;
+      setPreviewing({ title, source: opened, loading: false, failed: false });
+    } catch (failure) {
+      if (mine !== attempt.current) return;
+      setPreviewing(null);
+      setFileError(failure as ApiError);
+    }
+  };
+
+  const closePreview = () => {
+    attempt.current += 1;
+    releasePreview();
+    setPreviewing(null);
+  };
 
   const runFileAction = async (key: string, work: () => Promise<void>) => {
     setWorking(key);
@@ -163,12 +206,9 @@ export function DocumentTemplatesPage() {
                               <button
                                 type="button"
                                 className="btn btn-outline-primary btn-sm"
-                                aria-label={`Preview PDF of ${name}, opens in a new tab`}
+                                aria-label={`Preview PDF of ${name}`}
                                 disabled={working !== null}
-                                aria-busy={working === `preview-${template.id}`}
-                                onClick={() =>
-                                  void runFileAction(`preview-${template.id}`, () => previewDocumentTemplate(template))
-                                }
+                                onClick={() => void preview(template, `${name}, preview`)}
                               >
                                 <i className="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
                                 Preview PDF
@@ -203,6 +243,17 @@ export function DocumentTemplatesPage() {
           <MergeFieldsPanel />
         </div>
       </div>
+      {previewing && (
+        <DocumentPreviewModal
+          title={previewing.title}
+          contentType="application/pdf"
+          src={previewing.source?.url ?? null}
+          loading={previewing.loading}
+          failed={previewing.failed}
+          onDownload={() => previewing.source && saveFile(previewing.source.file)}
+          onClose={closePreview}
+        />
+      )}
       {uploading && (
         <UploadDocumentTemplateOffcanvas languages={languages} onClose={() => setUploading(false)} onUploaded={setNotice} />
       )}

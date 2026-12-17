@@ -13,7 +13,7 @@ export interface ReasonOffcanvasProps {
   blocked?: boolean;
   busy: boolean;
   error?: string;
-  onConfirm: (reason: string) => void;
+  onConfirm: (reason: string) => void | Promise<void>;
   onClose: () => void;
 }
 

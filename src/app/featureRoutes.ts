@@ -250,6 +250,17 @@ export const featureRoutes: FeatureRoute[] = [
     ),
   },
   {
+    // A static segment outranks `/reference/:set`, so this is the Institution detail page, not a set.
+    paths: ['/reference/institutions/:id/:tab?'],
+    title: 'Institutions',
+    permission: 'reference.view',
+    milestone: 'C8',
+    lazy: lazyPage(
+      () => import('@/features/institutions/InstitutionPage'),
+      (m) => m.InstitutionPage,
+    ),
+  },
+  {
     paths: ['/content-rules'],
     title: 'Content & Rules',
     permission: hubAccess(contentRulesHub),

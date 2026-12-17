@@ -7,11 +7,12 @@ import {
   LoadingPlaceholder,
   PageHeader,
   SectionCard,
-  StatusBadge,
   useErrorMessage,
 } from '@mmf/shared';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import {
+  STANDARD_CLAIM_FORM_ID,
   type ClaimFieldType,
   type ClaimForm,
   type ClaimFormQuestion,
@@ -29,20 +30,11 @@ import {
   useUpdateClaimQuestionMutation,
 } from '@/api/claimFormsApi';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
+import { ClaimQuestionTable } from './ClaimQuestionTable';
+import { addableClaimFieldTypes, claimFieldTypeLabels } from './claimFieldTypes';
 
-const typeLabels: Record<string, string> = {
-  ShortText: 'Short answer',
-  LongText: 'Long answer',
-  YesNo: 'Yes or no',
-  SingleChoice: 'Pick one',
-  MultiChoice: 'Pick any',
-  Number: 'Number',
-  Date: 'Date',
-  Email: 'Email',
-  Phone: 'Phone',
-  Toggle: 'On or off',
-};
-const addable: ClaimFieldType[] = ['ShortText', 'LongText', 'YesNo', 'Number', 'Date', 'Email', 'Phone'];
+/** The query parameter that names the chosen college (`paths.claimFormsFor`). */
+const COLLEGE_PARAM = 'college';
 
 type Panel =
   | { kind: 'add' }
@@ -52,13 +44,15 @@ type Panel =
   | null;
 
 /**
- * Our claim questions: the extra questions a college asks when a student claims a spot. Every college uses the DHE standard
- * form until it changes something; the first change makes its own copy. DHE and the college edit the same form, no approval,
- * and every change is kept in the history below.
+ * Our claim questions, the one place to manage them: the questions a student answers when claiming a spot. DHE edits the
+ * standard form every college starts from (listed first); a college, or DHE for it, edits its own copy. The first change to a
+ * college makes its own copy. No approval, and every change is kept in the history below.
  */
 export function ClaimFormsPage() {
   const colleges = useClaimFormsQuery();
-  const [picked, setPicked] = useState<string | null>(null);
+  // The chosen college is in the URL (`?college=`), so the Institution detail page can link straight to it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const picked = searchParams.get(COLLEGE_PARAM);
   const institutionId = picked ?? colleges.data?.[0]?.institutionId ?? null;
   const form = useClaimFormQuery(institutionId ?? '', { skip: !institutionId });
   const history = useClaimFormHistoryQuery(institutionId ?? '', { skip: !institutionId });
@@ -75,6 +69,7 @@ export function ClaimFormsPage() {
   if (colleges.error || !colleges.data) return <><PageHeader title="Our Claim Questions" /><ErrorState error={colleges.error} onRetry={() => void colleges.refetch()} /></>;
 
   const data = form.data;
+  const isStandard = institutionId === STANDARD_CLAIM_FORM_ID;
   const draft = data?.draft ?? null;
   const shown = draft ?? data?.published ?? null;
   const showPicker = colleges.data.length > 1;
@@ -84,16 +79,16 @@ export function ClaimFormsPage() {
     <>
       <PageHeader
         title="Our Claim Questions"
-        subtitle="The extra questions a student answers when claiming a spot. Every college uses the DHE standard questions until it changes something."
+        subtitle="The questions a student answers when claiming a spot. Change the DHE standard form for every college, or choose a college to give it its own questions."
       />
 
       {showPicker && (
         <div className="mb-3" style={{ maxWidth: 420 }}>
           <label htmlFor="claim-college" className="form-label fw-semibold">College</label>
-          <select id="claim-college" className="form-select" value={institutionId ?? ''} onChange={(e) => setPicked(e.target.value)}>
+          <select id="claim-college" className="form-select" value={institutionId ?? ''} onChange={(e) => setSearchParams({ [COLLEGE_PARAM]: e.target.value }, { replace: true })}>
             {colleges.data.map((c) => (
               <option key={c.institutionId} value={c.institutionId}>
-                {c.name}{c.usesStandardForm ? '' : ' (own form)'}{c.hasDraft ? ' (draft open)' : ''}
+                {c.name}{c.institutionId === STANDARD_CLAIM_FORM_ID || c.usesStandardForm ? '' : ' (own form)'}{c.hasDraft ? ' (draft open)' : ''}
               </option>
             ))}
           </select>
@@ -108,11 +103,11 @@ export function ClaimFormsPage() {
         <div className="row g-4">
           <div className="col-12">
             <SectionCard
-              title={draft ? `Draft ${draft.version}: not live yet` : data.usesStandardForm ? "Using DHE's standard form" : `${data.institutionName}'s own form`}
-              description={describe(data, draft)}
-              headerActions={<Actions data={data} onPanel={setPanel} onCustomize={() => void customize(institutionId)} onDiscard={() => void discard(institutionId)} busy={customizing.isLoading || discarding.isLoading} />}
+              title={draft ? `Draft ${draft.version}: not live yet` : isStandard ? 'DHE standard form' : data.usesStandardForm ? "Using DHE's standard form" : `${data.institutionName}'s own form`}
+              description={describe(data, draft, isStandard)}
+              headerActions={<Actions data={data} isStandard={isStandard} onPanel={setPanel} onCustomize={() => void customize(institutionId)} onDiscard={() => void discard(institutionId)} busy={customizing.isLoading || discarding.isLoading} />}
             >
-              <QuestionTable
+              <ClaimQuestionTable
                 version={shown}
                 editable={data.canEdit && !!draft}
                 onEdit={(question) => setPanel({ kind: 'edit', question })}
@@ -120,8 +115,9 @@ export function ClaimFormsPage() {
               />
               {!draft && data.canEdit && (
                 <p className="text-secondary small mt-3 mb-0">
-                  To change these questions, choose <strong>Customize</strong>. Your changes stay in a draft until you publish them, and students already
-                  in a claim keep the version they started with.
+                  To change these questions, choose <strong>{isStandard ? 'Edit standard questions' : 'Customize'}</strong>. Your changes stay in a draft
+                  until you publish them, and students already in a claim keep the version they started with.
+                  {isStandard && ' Colleges with their own form keep it.'}
                 </p>
               )}
             </SectionCard>
@@ -135,29 +131,30 @@ export function ClaimFormsPage() {
         </div>
       )}
 
-      {panel?.kind === 'add' && institutionId && <QuestionPanel institutionId={institutionId} draft={draft} question={null} onClose={() => setPanel(null)} />}
-      {panel?.kind === 'edit' && institutionId && <QuestionPanel institutionId={institutionId} draft={draft} question={panel.question} onClose={() => setPanel(null)} />}
-      {panel?.kind === 'publish' && institutionId && draft && <PublishPanel institutionId={institutionId} draft={draft} onClose={() => setPanel(null)} />}
+      {panel?.kind === 'add' && institutionId && <QuestionPanel institutionId={institutionId} isStandard={isStandard} draft={draft} question={null} onClose={() => setPanel(null)} />}
+      {panel?.kind === 'edit' && institutionId && <QuestionPanel institutionId={institutionId} isStandard={isStandard} draft={draft} question={panel.question} onClose={() => setPanel(null)} />}
+      {panel?.kind === 'publish' && institutionId && draft && <PublishPanel institutionId={institutionId} isStandard={isStandard} draft={draft} onClose={() => setPanel(null)} />}
       {panel?.kind === 'reset' && institutionId && <ResetPanel institutionId={institutionId} name={data?.institutionName ?? ''} onClose={() => setPanel(null)} />}
     </>
   );
 }
 
-function describe(data: ClaimForm, draft: ClaimFormVersion | null) {
+function describe(data: ClaimForm, draft: ClaimFormVersion | null, isStandard: boolean) {
   if (draft) return 'This draft is only seen by you. Publish it to use it for new claims.';
+  if (isStandard) return 'Every college without its own form uses these questions.';
   if (data.usesStandardForm) return `${data.institutionName} follows the DHE standard form. It stays that way until a change is published.`;
   return data.published?.publishedAt ? <>Published version {data.published.version}, <DateText value={data.published.publishedAt} />.</> : null;
 }
 
-function Actions({ data, onPanel, onCustomize, onDiscard, busy }: {
-  data: ClaimForm; onPanel: (p: Panel) => void; onCustomize: () => void; onDiscard: () => void; busy: boolean;
+function Actions({ data, isStandard, onPanel, onCustomize, onDiscard, busy }: {
+  data: ClaimForm; isStandard: boolean; onPanel: (p: Panel) => void; onCustomize: () => void; onDiscard: () => void; busy: boolean;
 }) {
   if (!data.canEdit) return <span className="text-secondary small">You can look but not change this form.</span>;
   if (!data.draft) {
     return (
       <div className="d-flex gap-2 flex-wrap">
-        <button type="button" className="btn btn-primary" onClick={onCustomize} disabled={busy}>Customize</button>
-        {!data.usesStandardForm && <button type="button" className="btn btn-outline-secondary" onClick={() => onPanel({ kind: 'reset' })}>Reset to DHE standard</button>}
+        <button type="button" className="btn btn-primary" onClick={onCustomize} disabled={busy}>{isStandard ? 'Edit standard questions' : 'Customize'}</button>
+        {!isStandard && !data.usesStandardForm && <button type="button" className="btn btn-outline-secondary" onClick={() => onPanel({ kind: 'reset' })}>Reset to DHE standard</button>}
       </div>
     );
   }
@@ -170,54 +167,9 @@ function Actions({ data, onPanel, onCustomize, onDiscard, busy }: {
   );
 }
 
-function QuestionTable({ version, editable, onEdit, onRemove }: {
-  version: ClaimFormVersion; editable: boolean; onEdit: (q: ClaimFormQuestion) => void; onRemove: (q: ClaimFormQuestion) => void;
-}) {
-  if (version.questions.length === 0) return <EmptyState title="No questions yet" icon="bi-question-circle" />;
-  return (
-    <div className="table-responsive">
-      <table className="table align-middle mb-0">
-        <caption className="visually-hidden">Claim questions</caption>
-        <thead>
-          <tr>
-            <th scope="col">Question</th>
-            <th scope="col">Answer</th>
-            <th scope="col">Required</th>
-            <th scope="col">Sent to the college</th>
-            <th scope="col">Source</th>
-            {editable && <th scope="col"><span className="visually-hidden">Actions</span></th>}
-          </tr>
-        </thead>
-        <tbody>
-          {version.questions.map((q) => (
-            <tr key={q.questionId} className={q.isActive ? '' : 'text-secondary'}>
-              <td>
-                <div className={q.isActive ? 'fw-semibold' : 'text-decoration-line-through'}>{q.label}</div>
-                {q.helpText && <div className="small text-secondary">{q.helpText}</div>}
-                {q.hasShowRule && <div className="small text-secondary">Shown only for some answers</div>}
-                {!q.isActive && <div className="small">Hidden from students</div>}
-              </td>
-              <td>{typeLabels[q.fieldType] ?? q.fieldType}</td>
-              <td>{q.isRequired ? 'Required' : 'Optional'}</td>
-              <td>{q.includeInDelivery ? 'Yes' : 'No'}</td>
-              <td>{q.isShared ? <StatusBadge status="Standard" label="DHE standard" /> : <StatusBadge status="Custom" label="Our own" />}</td>
-              {editable && (
-                <td className="text-end text-nowrap">
-                  <button type="button" className="btn btn-sm btn-outline-primary me-2" onClick={() => onEdit(q)}>Edit</button>
-                  {q.isActive && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => onRemove(q)}>Hide</button>}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
 /** Add a question, or change one (wording, required, shown). Changing the wording of a standard question gives this college its own copy. */
-function QuestionPanel({ institutionId, draft, question, onClose }: {
-  institutionId: string; draft: ClaimFormVersion | null; question: ClaimFormQuestion | null; onClose: () => void;
+function QuestionPanel({ institutionId, isStandard, draft, question, onClose }: {
+  institutionId: string; isStandard: boolean; draft: ClaimFormVersion | null; question: ClaimFormQuestion | null; onClose: () => void;
 }) {
   const [add, adding] = useAddClaimQuestionMutation();
   const [update, updating] = useUpdateClaimQuestionMutation();
@@ -250,7 +202,7 @@ function QuestionPanel({ institutionId, draft, question, onClose }: {
       }
     >
       {error && <div role="alert" className="alert alert-danger">{messageFor(error)}</div>}
-      {question?.isShared && (
+      {question?.isShared && !isStandard && (
         <p className="alert alert-info small">
           This is a DHE standard question. If you change its wording, your college gets its own copy; the standard question stays as it is for everyone else.
         </p>
@@ -267,7 +219,7 @@ function QuestionPanel({ institutionId, draft, question, onClose }: {
         <div className="mb-3">
           <label htmlFor="cq-type" className="form-label fw-semibold">Type of answer</label>
           <select id="cq-type" className="form-select" value={fieldType} onChange={(e) => setFieldType(e.target.value as ClaimFieldType)}>
-            {addable.map((t) => <option key={t} value={t}>{typeLabels[t]}</option>)}
+            {addableClaimFieldTypes.map((t) => <option key={t} value={t}>{claimFieldTypeLabels[t]}</option>)}
           </select>
         </div>
       )}
@@ -289,7 +241,7 @@ function QuestionPanel({ institutionId, draft, question, onClose }: {
   );
 }
 
-function PublishPanel({ institutionId, draft, onClose }: { institutionId: string; draft: ClaimFormVersion; onClose: () => void }) {
+function PublishPanel({ institutionId, isStandard, draft, onClose }: { institutionId: string; isStandard: boolean; draft: ClaimFormVersion; onClose: () => void }) {
   const [publish, state] = usePublishClaimFormMutation();
   const messageFor = useErrorMessage();
   return (
@@ -304,7 +256,10 @@ function PublishPanel({ institutionId, draft, onClose }: { institutionId: string
         if (!('error' in result)) onClose();
       }}
     >
-      <p>New claims will use these questions. Students already working on a claim keep the questions they started with.</p>
+      <p>
+        {isStandard ? 'New claims at every college that uses the DHE standard form will use these questions.' : 'New claims will use these questions.'}{' '}
+        Students already working on a claim keep the questions they started with.
+      </p>
     </ReasonOffcanvas>
   );
 }

@@ -20,8 +20,16 @@ export * from './api/delivery-types';
 export * from './api/document-template-types';
 export * from './api/settings-types';
 export * from './api/overview-types';
+export * from './api/attention-types';
 export * from './api/report-types';
-export { type ApiError, ClientErrorCodes, isApiError, toApiError } from './api/errors';
+export {
+  type ApiError,
+  ClientErrorCodes,
+  isApiError,
+  type ThrowableApiError,
+  toApiError,
+  toThrowableApiError,
+} from './api/errors';
 export { type ApiClient, type ApiClientOptions, createApiClient } from './api/apiClient';
 export { type ApiRequest, createAxiosBaseQuery } from './api/axiosBaseQuery';
 export { tokenStore } from './auth/tokenStore';

@@ -15,7 +15,7 @@ import {
   useErrorMessage,
 } from '@mmf/shared';
 import { useMemo } from 'react';
-import { Controller, type FieldPath, useForm, useWatch } from 'react-hook-form';
+import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { useLookupsQuery } from '@/api/adminApi';
 import { env } from '@/config/env';
 import { useReferencePickListQuery, useReferenceRowsQuery, useSaveReferenceMutation } from '@/api/referenceApi';
@@ -37,11 +37,15 @@ export interface ReferenceOffcanvasProps<T extends { id: string }> {
   config: ReferenceSetConfig<T>;
   /** Null to add a new item. */
   item: T | null;
+  /** Form values a new item starts with, over the set's own (the college of a program added from its Institution page). */
+  defaults?: Partial<ReferenceFormValues>;
+  /** Called after a successful save, before the panel closes. */
+  onSaved?: () => void;
   onClose: () => void;
 }
 
 /** Adds or changes one Reference Data item, with the reason the audit log keeps. */
-export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onClose }: ReferenceOffcanvasProps<T>) {
+export function ReferenceOffcanvas<T extends { id: string }>({ config, item, defaults, onSaved, onClose }: ReferenceOffcanvasProps<T>) {
   const messageFor = useErrorMessage();
   const isNew = item === null;
   const sources = new Set(config.fields.map((field) => field.source).filter(Boolean));
@@ -50,7 +54,7 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
   const lookupCategories = useReferencePickListQuery('lookup-categories', { skip: !sources.has('lookupCategories') });
   const rows = useReferenceRowsQuery(config.set, { skip: !config.warning });
   const [save, saved] = useSaveReferenceMutation();
-  const resolver = useMemo(() => zodResolver(referenceSchema(config.fields, config.check)), [config]);
+  const resolver = useMemo(() => zodResolver(referenceSchema(config.fields, config.check)) as Resolver<ReferenceFormValues>, [config]);
   const {
     register,
     control,
@@ -58,7 +62,10 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
     setError,
     setValue,
     formState: { errors },
-  } = useForm<ReferenceFormValues>({ resolver, defaultValues: { ...config.toForm(item), reason: '' } });
+  } = useForm<ReferenceFormValues>({
+    resolver,
+    defaultValues: { ...config.toForm(item), ...(item === null ? defaults : undefined), reason: '' },
+  });
   const values = useWatch({ control });
   const others = (rows.data?.items ?? []).filter((row) => row.id !== item?.id) as T[];
   const warning = config.warning && rows.data ? config.warning(values as ReferenceFormValues, others) : null;
@@ -86,6 +93,7 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
       body: { item: config.toItem(values), reason: String(values.reason).trim() },
     });
     if (!('error' in response)) {
+      onSaved?.();
       onClose();
       return;
     }
@@ -95,7 +103,7 @@ export function ReferenceOffcanvas<T extends { id: string }>({ config, item, onC
       const raw = key.replace(/^item\./i, '');
       const name = raw.charAt(0).toLowerCase() + raw.slice(1);
       const target = fieldNames.has(name) ? name : fieldNames.has(`${name}Date`) ? `${name}Date` : null;
-      if (target && messages[0]) setError(target as FieldPath<ReferenceFormValues>, { message: messages[0] });
+      if (target && messages[0]) setError(target, { message: messages[0] });
     }
   });
 

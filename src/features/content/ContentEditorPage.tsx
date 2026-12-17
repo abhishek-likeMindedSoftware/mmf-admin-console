@@ -26,6 +26,7 @@ import {
   useContentPreviewQuery,
   useNewContentVersionMutation,
   usePublishContentMutation,
+  useRetireContentMutation,
   useUpdateContentMutation,
 } from '@/api/contentApi';
 import { paths } from '@/app/paths';
@@ -35,6 +36,7 @@ import {
   type ContentForm,
   PAGE_MAX,
   PREVIEW_DEBOUNCE_MS,
+  SORT_ORDER_MAX,
   SUBJECT_MAX,
   TITLE_MAX,
   VERSION_NOTE,
@@ -50,7 +52,7 @@ import { TranslateOffcanvas } from './TranslateOffcanvas';
 import { useLanguageLabel } from './useLanguages';
 
 const FORM_ID = 'content-editor-form';
-const FORM_FIELDS = new Set<string>(['title', 'page', 'subject', 'body', 'isRequired', 'appliesTo', 'under18Only']);
+const FORM_FIELDS = new Set<string>(['title', 'page', 'subject', 'body', 'isRequired', 'sortOrder', 'appliesTo', 'under18Only']);
 const MERGE_FIELD_UNKNOWN = 'CONTENT_MERGE_FIELD_UNKNOWN';
 
 const actionOf = (item: ContentDetailDto, action: string) => item.actions.find((entry) => entry.action === action);
@@ -78,7 +80,7 @@ export function ContentEditorPage() {
   return <Editor key={item.data.id} type={type} item={item.data} />;
 }
 
-type Panel = 'publish' | 'translate' | null;
+type Panel = 'publish' | 'translate' | 'retire' | null;
 type MergeTarget = 'body' | 'subject';
 
 function Editor({ type, item }: { type: ContentType; item: ContentDetailDto }) {
@@ -91,6 +93,7 @@ function Editor({ type, item }: { type: ContentType; item: ContentDetailDto }) {
   const [update, updated] = useUpdateContentMutation();
   const [newVersion, versioned] = useNewContentVersionMutation();
   const [publish, published] = usePublishContentMutation();
+  const [retire, retired] = useRetireContentMutation();
   const editable = allowed(item, 'Edit');
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const subjectRef = useRef<HTMLInputElement | null>(null);
@@ -137,6 +140,11 @@ function Editor({ type, item }: { type: ContentType; item: ContentDetailDto }) {
 
   const onPublish = async () => {
     const response = await publish({ type, id: item.id });
+    if (!('error' in response)) setPanel(null);
+  };
+
+  const onRetire = async () => {
+    const response = await retire({ type, id: item.id });
     if (!('error' in response)) setPanel(null);
   };
 
@@ -210,6 +218,12 @@ function Editor({ type, item }: { type: ContentType; item: ContentDetailDto }) {
                 aria-busy={updated.isLoading}
               >
                 Save draft
+              </button>
+            )}
+            {allowed(item, 'Retire') && (
+              <button type="button" className="btn btn-outline-danger" onClick={() => setPanel('retire')}>
+                <i className="bi bi-archive me-1" aria-hidden="true" />
+                Retire
               </button>
             )}
             {allowed(item, 'Publish') && (
@@ -296,7 +310,16 @@ function Editor({ type, item }: { type: ContentType; item: ContentDetailDto }) {
                   }}
                 />
                 {type === 'acknowledgments' && (
-                  <CheckboxField label="Students must accept it to claim a spot" {...register('isRequired')} />
+                  <>
+                    <CheckboxField label="Students must accept it to claim a spot" {...register('isRequired')} />
+                    <TextField
+                      label="Position"
+                      hint={`Lowest first, from 0 to ${String(SORT_ORDER_MAX)}. It sets the order in the claim's agreements step.`}
+                      inputMode="numeric"
+                      error={errors.sortOrder?.message}
+                      {...register('sortOrder')}
+                    />
+                  </>
                 )}
                 {type === 'consents' && (
                   <>
@@ -386,6 +409,21 @@ function Editor({ type, item }: { type: ContentType; item: ContentDetailDto }) {
           onConfirm={() => void onPublish()}
         >
           <p>{replaces}Students see it at once.</p>
+        </ConfirmOffcanvas>
+      )}
+      {panel === 'retire' && (
+        <ConfirmOffcanvas
+          title={`Retire ${heading}`}
+          confirmLabel="Retire"
+          busy={retired.isLoading}
+          error={retired.error ? errorFor(retired.error) : undefined}
+          onClose={() => setPanel(null)}
+          onConfirm={() => void onRetire()}
+        >
+          <p>
+            Students stop seeing this acknowledgment at once, and it is no longer asked for in new claims. Claims already
+            submitted keep what the student accepted. To bring it back, make a new version and publish it.
+          </p>
         </ConfirmOffcanvas>
       )}
       {panel === 'translate' && (

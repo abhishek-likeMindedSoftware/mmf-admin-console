@@ -4,25 +4,23 @@ import {
   DateText,
   EmptyState,
   ErrorState,
-  FormAlert,
   LoadingPlaceholder,
   PageHeader,
   SectionCard,
   StatusBadge,
   type StudentDocumentDto,
-  toApiError,
   useErrorMessage,
 } from '@mmf/shared';
 import { type ReactNode, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  downloadStudentDocument,
   useAcceptDocumentMutation,
   useDocumentRequestQuery,
   useReturnDocumentMutation,
 } from '@/api/documentRequestsApi';
 import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
+import { DocumentActions } from '@/components/DocumentActions';
 import { ConfirmOffcanvas } from '@/components/ConfirmOffcanvas';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
 import { ACCEPT, RETURN, fileSize } from './documentRequests';
@@ -196,30 +194,12 @@ function Facts({ items }: { items: [string, ReactNode][] }) {
 }
 
 function Uploads({ uploads }: { uploads: StudentDocumentDto[] }) {
-  const messageFor = useErrorMessage();
-  const [error, setError] = useState<unknown>(null);
-  const [opening, setOpening] = useState<string | null>(null);
-
   if (uploads.length === 0) {
     return <EmptyState icon="bi-file-earmark-arrow-up" title="Nothing uploaded yet" description="The student's files show up here." />;
   }
 
-  const open = async (upload: StudentDocumentDto) => {
-    setError(null);
-    setOpening(upload.id);
-    try {
-      await downloadStudentDocument(upload.id, upload.fileName);
-    } catch (failure) {
-      setError(toApiError(failure));
-    } finally {
-      setOpening(null);
-    }
-  };
-
   return (
-    <>
-      <FormAlert message={error ? messageFor(error) : undefined} />
-      <ul className="list-group list-group-flush">
+    <ul className="list-group list-group-flush">
         {uploads.map((upload, index) => (
           <li key={upload.id} className="list-group-item d-flex flex-wrap align-items-center gap-3 px-0">
             <i className="bi bi-file-earmark-text fs-4 text-secondary" aria-hidden="true" />
@@ -232,20 +212,9 @@ function Uploads({ uploads }: { uploads: StudentDocumentDto[] }) {
                 <DateText value={upload.uploadedAt} />, {fileSize(upload.sizeBytes)}
               </span>
             </div>
-            <button
-              type="button"
-              className="btn btn-outline-primary"
-              disabled={opening !== null}
-              aria-busy={opening === upload.id}
-              aria-label={`Download ${upload.fileName}`}
-              onClick={() => void open(upload)}
-            >
-              <i className="bi bi-download me-1" aria-hidden="true" />
-              Download
-            </button>
+            <DocumentActions document={upload} />
           </li>
         ))}
-      </ul>
-    </>
+    </ul>
   );
 }

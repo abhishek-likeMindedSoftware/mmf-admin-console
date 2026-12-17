@@ -228,6 +228,8 @@ export const AddressAutocompleteField = forwardRef<HTMLInputElement, AddressAuto
         />
         {lookup && (
           <div className={`mmf-address-suggestions card shadow-sm ${expanded ? '' : 'd-none'}`}>
+            {/* The combobox pattern: the input owns the keyboard, the list is its popup. */}
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role */}
             <ul id={listId} role="listbox" aria-label={`${label} suggestions`} className="list-group list-group-flush mb-0">
               {suggestions.map((prediction, index) => (
                 // The keyboard works on the input (aria-activedescendant), so an option takes clicks only.
@@ -235,6 +237,7 @@ export const AddressAutocompleteField = forwardRef<HTMLInputElement, AddressAuto
                 <li
                   key={prediction.placeId}
                   id={optionId(index)}
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
                   role="option"
                   tabIndex={-1}
                   aria-selected={index === active}

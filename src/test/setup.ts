@@ -10,6 +10,8 @@ expect.extend(jestDomMatchers);
 
 // jsdom has no scrolling; the router's ScrollRestoration calls this on every navigation.
 window.scrollTo = () => undefined;
+// jsdom has no scrollIntoView either; the message thread scrolls to its latest message.
+Element.prototype.scrollIntoView = () => undefined;
 
 // Lazy pages and panels load on first use; under a full parallel run that can take longer than the 1 second default.
 configure({ asyncUtilTimeout: 5000 });

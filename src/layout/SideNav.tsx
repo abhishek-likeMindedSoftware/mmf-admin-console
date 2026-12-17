@@ -1,5 +1,7 @@
+import type { AttentionKey } from '@mmf/shared';
 import { useId } from 'react';
 import { Link } from 'react-router';
+import { MAX_BADGE } from './attention';
 import type { NavGroup } from './navigation';
 
 export interface SideNavProps {
@@ -9,6 +11,8 @@ export interface SideNavProps {
   /** Groups the user has closed. Ignored in the rail, which shows every item as an icon. */
   closedGroups: readonly string[];
   onToggleGroup: (label: string) => void;
+  /** What waits on the user, by badge key (see NavItem.badge); an item without a count shows no badge. */
+  counts?: Partial<Record<AttentionKey, number>>;
   /** The 72px icon rail; labels stay available to screen readers and as tooltips. */
   rail?: boolean;
   onNavigate?: () => void;
@@ -18,7 +22,15 @@ export interface SideNavProps {
  * The grouped, role-filtered side menu (customer design; who sees what is DHE_CONSOLE_PLAN.md section 7.2). Group
  * headings are disclosure buttons; the current page has aria-current="page".
  */
-export function SideNav({ groups, activeTo, closedGroups, onToggleGroup, rail = false, onNavigate }: SideNavProps) {
+export function SideNav({
+  groups,
+  activeTo,
+  closedGroups,
+  onToggleGroup,
+  counts = {},
+  rail = false,
+  onNavigate,
+}: SideNavProps) {
   const idPrefix = useId();
 
   return (
@@ -45,6 +57,7 @@ export function SideNav({ groups, activeTo, closedGroups, onToggleGroup, rail = 
             <ul id={listId} className="list-unstyled mb-0" aria-label={group.label} hidden={!open}>
               {group.items.map((item) => {
                 const current = item.to === activeTo;
+                const count = (item.badge && counts[item.badge]) || 0;
                 return (
                   <li key={item.to}>
                     <Link
@@ -56,6 +69,12 @@ export function SideNav({ groups, activeTo, closedGroups, onToggleGroup, rail = 
                     >
                       <i className={`bi ${item.icon}`} aria-hidden="true" />
                       <span className={rail ? 'visually-hidden' : 'text-truncate'}>{item.label}</span>
+                      {count > 0 && (
+                        <span className="mmf-nav-badge">
+                          <span aria-hidden="true">{count > MAX_BADGE ? `${MAX_BADGE}+` : count}</span>
+                          <span className="visually-hidden">, {count} waiting</span>
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );

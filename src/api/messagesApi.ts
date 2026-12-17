@@ -13,6 +13,15 @@ export const messagesApi = baseApi.injectEndpoints({
     thread: build.query<ConsoleThreadDto, string>({
       query: (id) => ({ url: ThreadRoutes.thread(id) }),
       providesTags: (_result, _error, id) => [{ type: 'Threads', id }],
+      // The list's unread counts and the menu badge change once the conversation has been opened.
+      async onQueryStarted(_id, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(baseApi.util.invalidateTags([{ type: 'Threads', id: 'LIST' }]));
+        } catch {
+          // The request failed, so nothing was marked read and nothing needs refreshing.
+        }
+      },
     }),
 
     reply: build.mutation<ConsoleThreadDto, { id: string; body: string }>({

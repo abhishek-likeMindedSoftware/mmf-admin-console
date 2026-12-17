@@ -3,6 +3,7 @@ import type {
   ContentPreviewDto,
   ContentPreviewRequest,
   ContentType,
+  CreateContentRequest,
   TranslateContentRequest,
   UpdateContentRequest,
 } from '@mmf/shared';
@@ -29,6 +30,18 @@ export const contentApi = baseApi.injectEndpoints({
     updateContent: build.mutation<ContentDetailDto, ItemArgs & { body: UpdateContentRequest }>({
       query: ({ type, id, body }) => ({ url: ContentRoutes.item(type, id), method: 'PUT', body }),
       invalidatesTags: (_result, _error, { type, id }) => [{ type: 'Content', id }, gridTag(type)],
+    }),
+
+    /** A new acknowledgment as a version 1 draft; it shows in the grid at once. */
+    createContent: build.mutation<ContentDetailDto, { type: ContentType; body: CreateContentRequest }>({
+      query: ({ type, body }) => ({ url: ContentRoutes.create(type), method: 'POST', body }),
+      invalidatesTags: (_result, _error, { type }) => ['Content', gridTag(type)],
+    }),
+
+    /** Takes the live version out of use; every cached version of the type is refetched. */
+    retireContent: build.mutation<ContentDetailDto, ItemArgs>({
+      query: ({ type, id }) => ({ url: ContentRoutes.itemAction(type, id, 'retire'), method: 'POST' }),
+      invalidatesTags: (_result, _error, { type }) => ['Content', gridTag(type)],
     }),
 
     /** A new draft copied from this version: every version of the item shows the new draft in its actions. */
@@ -59,6 +72,8 @@ export const contentApi = baseApi.injectEndpoints({
 export const {
   useContentItemQuery,
   useUpdateContentMutation,
+  useCreateContentMutation,
+  useRetireContentMutation,
   useNewContentVersionMutation,
   usePublishContentMutation,
   useTranslateContentMutation,

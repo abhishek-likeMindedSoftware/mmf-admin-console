@@ -7,8 +7,8 @@ export type ContentType = 'blocks' | 'acknowledgments' | 'consents' | 'email-tem
 /** How a body is written: Markdown (blocks), HTML (email templates) or plain text (acknowledgments, consents). */
 export type ContentFormat = 'markdown' | 'html' | 'text';
 export type ConsentParty = 'Student' | 'Guardian';
-/** Edit, NewVersion, Publish, Translate. */
-export type ContentAction = 'Edit' | 'NewVersion' | 'Publish' | 'Translate';
+/** Edit, NewVersion, Publish, Translate, Retire. */
+export type ContentAction = 'Edit' | 'NewVersion' | 'Publish' | 'Translate' | 'Retire';
 
 /**
  * One version of a content item. `key` is the block key or the template code. Acknowledgments and consents are always
@@ -35,6 +35,8 @@ export interface ContentDetailDto extends ContentRowDto {
   page: string | null;
   /** Acknowledgments only. */
   isRequired: boolean | null;
+  /** Acknowledgments only: the position in the claim's agreements step, lowest first. */
+  sortOrder: number | null;
   /** Consents only. */
   appliesTo: ConsentParty | null;
   /** Consents only. */
@@ -53,8 +55,19 @@ export interface UpdateContentRequest {
   subject?: string | null;
   page?: string | null;
   isRequired?: boolean;
+  /** Acknowledgments only; left out keeps the current position. */
+  sortOrder?: number;
   appliesTo?: ConsentParty;
   under18Only?: boolean;
+}
+
+/** A new acknowledgment's first draft. `code` is lowercase letters, digits and underscores and never changes. */
+export interface CreateContentRequest {
+  code: string;
+  body: string;
+  isRequired?: boolean;
+  /** Left out puts the item last. */
+  sortOrder?: number;
 }
 
 export interface TranslateContentRequest {

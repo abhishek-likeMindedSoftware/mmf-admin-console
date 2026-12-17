@@ -1,11 +1,11 @@
 import {
+  type ActionStateDto,
   type ConsoleClaimRowDto,
   type ConsoleGuardianAccessDto,
   DateText,
   DynamicForm,
   EmptyState,
   ErrorState,
-  FormAlert,
   LoadingPlaceholder,
   PageHeader,
   SectionCard,
@@ -19,12 +19,13 @@ import {
 } from '@mmf/shared';
 import { useSendInvitationsMutation } from '@/api/invitationsApi';
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import {
   studentOffersResource,
   useStudentClaimsQuery,
   useStudentGuardiansQuery,
   useStudentHistoryQuery,
+  useDeleteStudentMutation,
   useStudentProfileQuery,
 } from '@/api/studentsApi';
 import {
@@ -49,11 +50,11 @@ import { AttemptsTable } from '@/features/work-queue/AttemptsTable';
 import { LinkOffcanvas } from '@/features/work-queue/LinkOffcanvas';
 import { EditContactOffcanvas } from './EditContactOffcanvas';
 import { findAction } from '@/features/work-queue/workQueue';
-import { CorrectionsTab, MessagesTab, NotificationLogTab, TasksDocumentsTab } from './StudentRecordTabs';
+import { CorrectionsTab, DocumentsTab, MessagesTab, NotificationLogTab, TasksDocumentsTab } from './StudentRecordTabs';
 import { STUDENT_TABS, isStudentTab, pageCount, portalPreviewUrl, studentHeading } from './student360';
 import { WithdrawClaimOffcanvas } from './WithdrawClaimOffcanvas';
 
-type Panel = 'contact' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview' | 'document';
+type Panel = 'contact' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview' | 'document' | 'delete';
 
 interface ReasonPanelProps {
   title: string;
@@ -90,11 +91,13 @@ export function Student360Page() {
 function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab }) {
   const messageFor = useErrorMessage();
   const can = useCan();
+  const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel | null>(null);
   const profile = useStudentProfileQuery(student.id);
   const linking = useStudentLinkingQuery(student.id);
   const [unlock, unlocked] = useUnlockStudentMutation();
   const [unlink, unlinked] = useUnlinkStudentMutation();
+  const [remove, removed] = useDeleteStudentMutation();
   const [resend, resent] = useResendConfirmationMutation();
   const [invite, invited] = useSendInvitationsMutation();
   const [createPreview, preview] = usePreviewTokenMutation();
@@ -210,6 +213,12 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
             {button('WithdrawClaim', 'Withdraw claim', () => setPanel('withdraw'))}
             {button('ResendConfirmation', 'Resend confirmation email', () => setPanel('resend'))}
             {button('ViewAsStudent', 'View as student', () => setPanel('preview'))}
+            {can('students.manage') && (
+              <DeleteButton
+                state={findAction(student.actions, 'Delete')}
+                onClick={() => setPanel('delete')}
+              />
+            )}
           </div>
         }
       />
@@ -306,6 +315,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
       )}
       {tab === 'guardians' && <GuardiansTab studentId={student.id} />}
       {tab === 'tasks' && <TasksDocumentsTab studentId={student.id} />}
+      {tab === 'documents' && <DocumentsTab studentId={student.id} />}
       {tab === 'messages' && <MessagesTab studentId={student.id} />}
       {tab === 'notifications' && <NotificationLogTab studentId={student.id} />}
       {tab === 'corrections' && <CorrectionsTab studentId={student.id} />}
@@ -342,6 +352,19 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
           error: unlinked.error,
           run: (reason) => unlink({ id: student.id, body: { reason } }),
           body: 'The account is signed out everywhere and can no longer see this record. Claims are not changed. The student gets an in-app message.',
+        })}
+      {panel === 'delete' &&
+        reasonPanel({
+          title: `Delete ${name}`,
+          confirmLabel: 'Delete student',
+          busy: removed.isLoading,
+          error: removed.error,
+          run: async (reason) => {
+            const response = await remove({ id: student.id, body: { reason } });
+            if (!('error' in response)) void navigate(paths.students);
+            return response;
+          },
+          body: 'The student and their offers are removed from the console and the portal. The audit log keeps them. A record linked to an account, or with a claim, cannot be deleted.',
         })}
       {panel === 'withdraw' && student.submittedClaimNumber && (
         <WithdrawClaimOffcanvas claimNumber={student.submittedClaimNumber} studentName={name} onClose={close} />
@@ -402,7 +425,29 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
   );
 }
 
-function ProfileTab({ student, profile }: { student: Student360Dto; profile: ReturnType<typeof useStudentProfileQuery> }) {
+function DeleteButton({ state, onClick }: { state: ActionStateDto | undefined; onClick: () => void }) {
+  if (!state) return null;
+  return (
+    <button
+      type="button"
+      className="btn btn-outline-danger"
+      disabled={!state.allowed}
+      title={state.allowed ? undefined : (state.reason ?? undefined)}
+      onClick={onClick}
+    >
+      Delete
+    </button>
+  );
+}
+
+interface ProfileQueryState {
+  isLoading: boolean;
+  error?: unknown;
+  data?: StudentProfileTabDto;
+  refetch: () => unknown;
+}
+
+function ProfileTab({ student, profile }: { student: Student360Dto; profile: ProfileQueryState }) {
   if (profile.isLoading) return <LoadingPlaceholder label="Loading the profile" lines={8} />;
   if (profile.error || !profile.data) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />;
   const data: StudentProfileTabDto = profile.data;

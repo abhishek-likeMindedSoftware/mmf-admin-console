@@ -1,4 +1,5 @@
 import { type ConsoleOfferRowDto, DateText, MoneyText, StatusBadge } from '@mmf/shared';
+import { paths } from '@/app/paths';
 import type { GridColumn } from '@/components/grid';
 
 /** The offer grid columns (offer file Offers tab and Student 360 Offers tab); fields match the API's Offers grid. */
@@ -60,3 +61,6 @@ export const offerColumns: GridColumn<ConsoleOfferRowDto>[] = [
 ];
 
 export const offerKey = (offer: ConsoleOfferRowDto) => offer.id;
+
+/** The offer's own page. */
+export const offerHref = (offer: ConsoleOfferRowDto) => paths.offer(offer.id);

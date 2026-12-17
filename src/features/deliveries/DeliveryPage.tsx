@@ -1,8 +1,8 @@
 import {
+  type ConsoleDocumentRequestDetailDto,
   DateText,
   type DeliveryDetailDto,
   ErrorState,
-  FormAlert,
   LoadingPlaceholder,
   PageHeader,
   SectionCard,
@@ -17,6 +17,7 @@ import { type DeliveryTab, paths } from '@/app/paths';
 import { AuditTable } from '@/components/AuditTable';
 import { ConfirmOffcanvas } from '@/components/ConfirmOffcanvas';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
+import { RequestDocumentAction, RequestSentNotice } from '@/features/document-requests/RequestDocumentAction';
 import { HOUSING_LABELS, actionLabel, channelLabel } from './deliveryLabels';
 
 const tabs: { value: DeliveryTab; label: string }[] = [
@@ -48,6 +49,7 @@ function Delivery({ delivery, tab }: { delivery: DeliveryDetailDto; tab: Deliver
   const [acknowledge, acknowledged] = useAcknowledgeDeliveriesMutation();
   const [open, setOpen] = useState<'resend' | 'acknowledge' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [requested, setRequested] = useState<ConsoleDocumentRequestDetailDto | null>(null);
   const resendAction = delivery.actions.find((action) => action.action === RESEND);
   const acknowledgeAction = delivery.actions.find((action) => action.action === ACKNOWLEDGE);
   const busy = resent.isLoading || acknowledged.isLoading;
@@ -105,11 +107,16 @@ function Delivery({ delivery, tab }: { delivery: DeliveryDetailDto; tab: Deliver
         ]}
         actions={
           <div className="d-flex flex-wrap gap-2">
+            <RequestDocumentAction
+              student={{ id: delivery.student.studentId, name: delivery.student.displayName }}
+              onRequested={setRequested}
+            />
             {actionButton(resendAction, 'Resend', () => setOpen('resend'), false)}
             {actionButton(acknowledgeAction, 'Acknowledge', () => setOpen('acknowledge'), true)}
           </div>
         }
       />
+      {requested && <RequestSentNotice request={requested} />}
       {notice && (
         <p className="alert alert-info" role="status" aria-live="polite">
           {notice}
@@ -253,6 +260,8 @@ function PayloadTab({ delivery }: { delivery: DeliveryDetailDto }) {
       <pre
         className="bg-light border rounded p-3 mb-0 small"
         style={{ maxHeight: '32rem', overflow: 'auto' }}
+        // A scrollable region must be reachable by keyboard (WCAG 2.1.1).
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         aria-label={`Payload of claim ${delivery.claimNumber}`}
       >

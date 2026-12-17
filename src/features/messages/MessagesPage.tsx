@@ -12,7 +12,7 @@ import {
   tokenStore,
   useErrorMessage,
 } from '@mmf/shared';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link, useParams } from 'react-router';
 import { baseApi } from '@/api/baseApi';
@@ -58,10 +58,10 @@ export function MessagesPage() {
         <ErrorState error={threads.error} onRetry={() => void threads.refetch()} />
       ) : (
         <div className="row g-3">
-          <div className="col-lg-5">
+          <div className="col-lg-4 col-xl-3">
             <ThreadList threads={threads.data} selected={id} />
           </div>
-          <div className="col-lg-7">{id ? <Conversation id={id} /> : <Pick count={threads.data.length} />}</div>
+          <div className="col-lg-8 col-xl-9">{id ? <Conversation id={id} /> : <Pick count={threads.data.length} />}</div>
         </div>
       )}
     </>
@@ -80,30 +80,68 @@ function Pick({ count }: { count: number }) {
   );
 }
 
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
 function ThreadList({ threads, selected }: { threads: ConsoleThreadRowDto[]; selected?: string }) {
+  const [search, setSearch] = useState('');
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return threads;
+    return threads.filter((t) => `${t.studentName} ${t.subject} ${t.preview}`.toLowerCase().includes(q));
+  }, [threads, search]);
+
   return (
     <SectionCard title={`Conversations (${threads.length})`}>
-      {threads.length === 0 ? (
-        <p className="text-secondary mb-0">Nothing here yet.</p>
+      <div className="mmf-chat-search mb-2">
+        <i className="bi bi-search" aria-hidden="true" />
+        <label htmlFor="thread-search" className="visually-hidden">
+          Search conversations
+        </label>
+        <input
+          id="thread-search"
+          type="search"
+          className="form-control"
+          placeholder="Search conversations"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      {shown.length === 0 ? (
+        <p className="text-secondary mb-0" aria-live="polite">
+          {threads.length === 0 ? 'Nothing here yet.' : 'No conversations match your search.'}
+        </p>
       ) : (
-        <ul className="list-group list-group-flush">
-          {threads.map((t) => (
-            <li key={t.id} className={`list-group-item px-0 ${t.id === selected ? 'bg-body-secondary' : ''}`}>
-              <Link to={paths.message(t.id)} className="text-decoration-none d-block px-2 py-1">
-                <span className="d-flex justify-content-between gap-2">
-                  <span className={t.unreadCount > 0 ? 'fw-bold' : 'fw-semibold'}>{t.studentName}</span>
-                  <span className="small text-secondary">
-                    <DateText value={t.lastMessageAt} format="date" />
-                  </span>
+        <ul className="mmf-threads">
+          {shown.map((t) => (
+            <li key={t.id}>
+              <Link to={paths.message(t.id)} className={t.id === selected ? 'active' : ''} aria-current={t.id === selected ? 'page' : undefined}>
+                <span className="mmf-chat-avatar" aria-hidden="true">
+                  {initials(t.studentName)}
                 </span>
-                <span className="d-block small text-body">{t.subject}</span>
-                <span className="d-flex justify-content-between gap-2 small text-secondary">
-                  <span className="text-truncate">{t.preview}</span>
-                  <span className="d-flex gap-1 flex-shrink-0">
-                    {t.status === 'Closed' && <span className="badge text-bg-secondary">Closed</span>}
-                    {t.unreadCount > 0 && <span className="badge text-bg-primary">{t.unreadCount} new</span>}
+                <span className="txt">
+                  <span className="d-flex justify-content-between gap-2">
+                    <span className={t.unreadCount > 0 ? 'subj unread' : 'subj'}>{t.studentName}</span>
+                    <small>
+                      <DateText value={t.lastMessageAt} format="date" />
+                    </small>
                   </span>
+                  <small className="text-truncate">{t.subject}</small>
+                  <small className="text-truncate">{t.preview}</small>
                 </span>
+                {t.status === 'Closed' && <span className="badge text-bg-secondary">Closed</span>}
+                {t.unreadCount > 0 && (
+                  <span className="badge rounded-pill text-bg-danger">
+                    {t.unreadCount}
+                    <span className="visually-hidden"> new</span>
+                  </span>
+                )}
               </Link>
             </li>
           ))}
@@ -125,12 +163,12 @@ function Open({ thread }: { thread: ConsoleThreadDto }) {
   const [reply, replying] = useReplyMutation();
   const [setClosed, closing] = useSetThreadClosedMutation();
   const [body, setBody] = useState('');
-  const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLLIElement>(null);
   const closed = thread.status === 'Closed';
 
   // A block body: the effect must return nothing (scrollIntoView's result would be taken as a clean-up function).
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' });
+    end.current?.scrollIntoView({ block: 'end' });
   }, [thread.messages.length]);
 
   const send = async () => {
@@ -139,9 +177,17 @@ function Open({ thread }: { thread: ConsoleThreadDto }) {
   };
 
   return (
-    <SectionCard
-      title={thread.subject}
-      headerActions={
+    <section className="mmf-chat" aria-label={thread.subject}>
+      <header className="mmf-chat-head">
+        <span className="mmf-chat-avatar" aria-hidden="true">
+          {initials(thread.studentName)}
+        </span>
+        <div className="flex-grow-1 min-w-0">
+          <h2>{thread.subject}</h2>
+          <small>
+            {thread.studentName} (SASID ending {thread.sasidLast4}) · with {thread.with}
+          </small>
+        </div>
         <button
           type="button"
           className="btn btn-sm btn-outline-secondary"
@@ -150,40 +196,45 @@ function Open({ thread }: { thread: ConsoleThreadDto }) {
         >
           {closed ? 'Reopen' : 'Close conversation'}
         </button>
-      }
-    >
-      <p className="small text-secondary">
-        {thread.studentName} (SASID ending {thread.sasidLast4}) · with {thread.with}
-      </p>
-      <div className="d-flex flex-column gap-2 mb-3" style={{ maxHeight: '45vh', overflowY: 'auto' }} aria-live="polite">
-        {thread.messages.map((m) => {
-          const student = m.senderType === 'Student';
-          return (
-            <div key={m.id} className={`p-2 rounded border ${student ? 'bg-body-tertiary me-5' : 'bg-primary-subtle ms-5'}`}>
-              <div className="small text-secondary d-flex justify-content-between gap-2">
-                <span className="fw-semibold">{m.senderLabel}</span>
+      </header>
+      <ol className="mmf-chat-body" aria-live="polite">
+        {thread.messages.map((m) => (
+          <li key={m.id} className={m.senderType === 'Student' ? 'them' : 'me'}>
+            <div className="bubble">
+              <div className="who">{m.senderLabel}</div>
+              <div className="text">{m.body}</div>
+              <div className="when">
                 <DateText value={m.sentAt} />
               </div>
-              <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>
             </div>
-          );
-        })}
-        <div ref={end} />
-      </div>
-      <FormAlert message={replying.error ? messageFor(replying.error) : undefined} />
+          </li>
+        ))}
+        <li ref={end} aria-hidden="true" />
+      </ol>
+      {replying.error && <FormAlert message={messageFor(replying.error)} />}
       {closed ? (
-        <p className="text-secondary mb-0">This conversation is closed. Reopen it to reply.</p>
+        <p className="mmf-chat-closed">
+          <i className="bi bi-lock me-1" aria-hidden="true" />
+          This conversation is closed. Reopen it to reply.
+        </p>
       ) : (
-        <>
-          <label htmlFor="reply" className="form-label fw-semibold">
+        <form
+          className="mmf-chat-reply"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          <label htmlFor="reply" className="visually-hidden">
             Your reply
           </label>
-          <textarea id="reply" className="form-control mb-2" rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} />
-          <button type="button" className="btn btn-primary" disabled={replying.isLoading || body.trim().length < 2} onClick={() => void send()}>
-            {replying.isLoading ? 'Sending...' : 'Send reply'}
+          <textarea id="reply" className="form-control" rows={2} maxLength={2000} placeholder="Write a reply" value={body} onChange={(e) => setBody(e.target.value)} />
+          <button type="submit" className="btn btn-primary" disabled={replying.isLoading || body.trim().length < 2}>
+            <i className="bi bi-send me-1" aria-hidden="true" />
+            {replying.isLoading ? 'Sending...' : 'Send'}
           </button>
-        </>
+        </form>
       )}
-    </SectionCard>
+    </section>
   );
 }

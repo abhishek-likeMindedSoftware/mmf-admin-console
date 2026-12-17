@@ -3,8 +3,10 @@ import { Link } from 'react-router';
 import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
 import { APP_NAME, PRODUCT_NAME } from '@/config/env';
+import { BrandLockup } from './BrandLockup';
 import { EnvironmentBadge } from './EnvironmentBadge';
 import { GlobalSearch } from './GlobalSearch';
+import { NotificationBell } from './NotificationBell';
 import { UserMenu } from './UserMenu';
 
 export interface TopBarProps {
@@ -34,9 +36,8 @@ export function TopBar({ user, onMenu, menuExpanded, menuControls }: TopBarProps
       >
         <i className="bi bi-list" aria-hidden="true" />
       </button>
-      <Link to={paths.overview} className="mmf-brand">
-        <span className="d-none d-sm-inline">{PRODUCT_NAME} · </span>
-        {APP_NAME}
+      <Link to={paths.overview} className="mmf-brand" aria-label={`${PRODUCT_NAME} ${APP_NAME} home`}>
+        <BrandLockup />
       </Link>
       <EnvironmentBadge environment={user.environment} />
       <div className="mmf-topbar-end">
@@ -47,6 +48,7 @@ export function TopBar({ user, onMenu, menuExpanded, menuControls }: TopBarProps
             {user.institution.shortName}
           </span>
         )}
+        <NotificationBell />
         {allowed('rules.manage') && (
           <Link
             to={paths.rules('settings')}

@@ -14,7 +14,7 @@ export const reportsApi = baseApi.injectEndpoints({
       providesTags: ['SavedReports'],
     }),
     report: build.query<ReportResultDto, { code: string; params: ReportParams }>({
-      query: ({ code, params }) => ({ url: ReportRoutes.report(code), params }),
+      query: ({ code, params }) => ({ url: ReportRoutes.report(code), params: { ...params } }),
     }),
   }),
 });

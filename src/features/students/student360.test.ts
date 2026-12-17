@@ -24,13 +24,16 @@ describe('Student 360 tabs and links', () => {
       'linking',
       'guardians',
       'tasks',
+      'documents',
       'messages',
+      'notifications',
       'corrections',
       'history',
     ]);
     expect(isStudentTab('history')).toBe(true);
     expect(isStudentTab('corrections')).toBe(true);
-    expect(isStudentTab('documents')).toBe(false);
+    expect(isStudentTab('documents')).toBe(true);
+    expect(isStudentTab('files')).toBe(false);
     expect(isStudentTab(undefined)).toBe(false);
     expect(paths.student('s1')).toBe('/students/s1');
     expect(paths.student('s1', 'profile')).toBe('/students/s1');

@@ -7,7 +7,7 @@ import type { Access } from '@/auth/permissions';
 import { useCan } from '@/auth/useCan';
 import { DataGrid, type GridColumn, type GridToolbarContext } from '@/components/grid';
 import { ReferenceOffcanvas } from './ReferenceOffcanvas';
-import { type ReferenceSetConfig, isReferenceSet, referenceConfigs } from './referenceSets';
+import { type ReferenceSetConfig, editColumn, isReferenceSet, referenceConfigs } from './referenceSets';
 
 type Row = { id: string };
 
@@ -44,29 +44,7 @@ export function ReferenceSetView({ config, parent, editPermission }: ReferenceSe
   const Importer = config.importer;
 
   const columns = useMemo<GridColumn<Row>[]>(
-    () =>
-      canEdit
-        ? [
-            ...config.columns,
-            {
-              field: 'actions',
-              header: 'Actions',
-              sortable: false,
-              exportFields: [],
-              align: 'end',
-              render: (row) => (
-                <button
-                  type="button"
-                  className="btn btn-outline-primary btn-sm"
-                  aria-label={`Edit ${config.name(row)}`}
-                  onClick={() => setEditing(row)}
-                >
-                  Edit
-                </button>
-              ),
-            },
-          ]
-        : config.columns,
+    () => (canEdit ? [...config.columns, editColumn(config.name, setEditing)] : config.columns),
     [canEdit, config],
   );
 
@@ -101,6 +79,7 @@ export function ReferenceSetView({ config, parent, editPermission }: ReferenceSe
         label={config.title}
         columns={columns}
         rowKey={rowKey}
+        rowHref={config.rowHref}
         searchPlaceholder={config.searchPlaceholder}
         emptyTitle={`No ${config.title.toLowerCase()} match`}
         toolbar={canEdit && Importer ? importToolbar : undefined}

@@ -41,6 +41,8 @@ export const paths = {
   documentTemplates: '/document-templates',
   rules: (page: RulesPage) => `/rules/${page}`,
   claimForms: '/claim-forms',
+  /** Our Claim Questions with a college chosen in the picker (remembered in the URL). */
+  claimFormsFor: (institutionId: string) => `/claim-forms?${new URLSearchParams({ college: institutionId }).toString()}`,
   profileTemplates: '/profile-templates',
   profileTemplate: (id: string, tab?: TemplateTab) =>
     `/profile-templates/${encodeURIComponent(id)}${tab && tab !== 'build' ? `/${tab}` : ''}`,
@@ -48,6 +50,8 @@ export const paths = {
   profileQuestions: '/profile-questions',
   referenceData: '/reference',
   reference: (set: ReferenceSet) => `/reference/${set}`,
+  institution: (id: string, tab?: InstitutionTab) =>
+    `/reference/institutions/${encodeURIComponent(id)}${tab && tab !== 'overview' ? `/${tab}` : ''}`,
   reports: '/reports',
   report: (code: string) => `/reports/${encodeURIComponent(code)}`,
   reportBuilder: '/report-builder',
@@ -62,7 +66,8 @@ export const paths = {
 
 export type { ContentType };
 export type StudentTab =
-  'profile' | 'offers' | 'claims' | 'linking' | 'guardians' | 'tasks' | 'messages' | 'notifications' | 'corrections' | 'history';
+  'profile' | 'offers' | 'claims' | 'linking' | 'guardians' | 'tasks' | 'documents' | 'messages' | 'notifications' | 'corrections' | 'history';
+export type InstitutionTab = 'overview' | 'programs' | 'claim-questions' | 'offers' | 'claims' | 'history';
 export type OfferFileTab = 'overview' | 'rows' | 'errors' | 'offers' | 'history';
 export type DeliveryTab = 'overview' | 'payload' | 'attempts' | 'history';
 export type DataSourceTab = 'runs' | 'mappings';

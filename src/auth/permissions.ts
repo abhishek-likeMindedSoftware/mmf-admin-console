@@ -23,6 +23,8 @@ export const permissionCatalog = [
       { key: 'students.preview', label: 'View the portal as a student' },
       { key: 'claims.withdrawOnBehalf', label: 'Withdraw a claim for a student' },
       { key: 'offers.withdraw', label: 'Withdraw offers' },
+      { key: 'students.manage', label: 'Add and delete students' },
+      { key: 'offers.manage', label: 'Add and delete offers' },
     ],
   },
   {

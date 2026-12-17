@@ -957,6 +957,34 @@ export interface ChannelDto {
   payloadVersion: string;
   isActive: boolean;
 }
+
+// ---------- institution detail (DHE_CONSOLE_PLAN.md section 8.3 "Institution detail") ----------
+/** Tab counts over every term. `claims` counts submitted claims only; `users` the college's active console accounts. */
+export interface InstitutionCountsDto {
+  programs: number;
+  directAdmissionPrograms: number;
+  offers: number;
+  claims: number;
+  users: number;
+}
+/** One term's figures: offers leave out Superseded and Withdrawn; claims submitted are Submitted, Delivered and Acknowledged. */
+export interface InstitutionTermFiguresDto {
+  termCode: string;
+  termName: string;
+  offers: number;
+  offersClaimed: number;
+  claimsSubmitted: number;
+  claimsAcknowledged: number;
+  failedDeliveries: number;
+}
+/** `GET /console/institutions/{id}`: the college, its delivery channel (the active one, else an inactive one), counts and the current term. */
+export interface InstitutionDetailDto {
+  institution: InstitutionDto;
+  channel: ChannelDto | null;
+  counts: InstitutionCountsDto;
+  /** Null when no term is current. */
+  currentTerm: InstitutionTermFiguresDto | null;
+}
 // The Rules sets on the same endpoints (field-policies, identity-questions, task-templates; Program Administrators only).
 export type TaskStage = 'ReviewOffers' | 'Claim' | 'AfterClaim' | 'GetReady';
 export type TaskCondition =
@@ -1058,6 +1086,8 @@ export interface ConsoleClaimDetailDto {
     mobilePhone: string | null;
     highSchool: string;
     classYear: number;
+    /** Always set: who a document request from this claim is for (a college user has no `studentId`). */
+    requestStudentId: string;
   };
   institution: string;
   institutionId: string;
@@ -1078,6 +1108,8 @@ export interface ConsoleClaimDetailDto {
   withdrawReason: string | null;
   canAcknowledge: boolean;
   collegeAnswers: { section: string; question: string; answer: string }[];
+  /** The student's profile answers (a college sees only the questions delivered to colleges). */
+  profileAnswers: { section: string; question: string; answer: string }[];
   acknowledgments: { title: string; version: number; acceptedAt: IsoDateTime }[];
   events: { type: string; summary: string; actor: string; occurredAt: IsoDateTime }[];
   /** The claim's records sent to the college, newest first (C6 Deliveries). */
@@ -1145,10 +1177,18 @@ export interface ConsoleDocumentRequestDetailDto {
   /** Accept, Return. */
   actions: ActionStateDto[];
 }
+/** `GET /console/document-requests/students?search=`: one student in the New request picker (at most 50, narrowed by the search). */
+export interface DocumentRequestStudentDto {
+  studentId: string;
+  name: string;
+  /** What tells two students apart: a college sees the claim number and status, DHE staff the SASID's last four digits. */
+  detail: string;
+}
+
 export interface CreateDocumentRequestRequest {
-  /** Required unless `studentId` is sent. */
+  /** Required unless `studentId` is sent. The console picks a student by id; the SASID stays for other callers. */
   sasid?: string;
-  /** Student 360 names the student by id; it wins over `sasid`. */
+  /** The student picked in the console; it wins over `sasid`. */
   studentId?: string;
   title: string;
   instructions?: string;
@@ -1212,6 +1252,52 @@ export interface AidItemDto {
   isEstimate: boolean;
 }
 
+/** `POST /console/students` (Program Administrators): a new student record. Blank optional text is sent as null. */
+export interface CreateStudentRequest {
+  sasid: string;
+  firstName: string;
+  middleName: string | null;
+  lastName: string;
+  suffix: string | null;
+  preferredName: string | null;
+  dateOfBirth: IsoDate;
+  /** The DESE organization code of an active high school. */
+  highSchoolCode: string;
+  graduationYear: number;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  email: string | null;
+  mobilePhone: string | null;
+  preferredLanguage: string | null;
+  reason: string;
+}
+
+/** `POST /console/offers` (Program Administrators): one offer typed in by hand. Money is whole dollars, sample figures. */
+export interface CreateOfferRequest {
+  studentId: string;
+  institutionCode: string;
+  programCode: string | null;
+  termCode: string;
+  offerType: OfferType;
+  additionalStepNote: string | null;
+  tuition: number;
+  mandatoryFees: number;
+  housing: number | null;
+  meals: number | null;
+  booksAndSupplies: number;
+  transportation: number;
+  personal: number;
+  pell: number;
+  massGrantPlus: number;
+  institutionalGrant: number;
+  otherGrantName: string | null;
+  otherGrantAmount: number;
+  reason: string;
+}
+
 /** `GET /console/offers/{id}`. */
 export interface ConsoleOfferDetailDto extends ConsoleOfferRowDto {
   offerFileId: string;
@@ -1220,7 +1306,7 @@ export interface ConsoleOfferDetailDto extends ConsoleOfferRowDto {
   aid: AidItemDto[];
   /** The claim on this offer that is not withdrawn. */
   claimNumber: string | null;
-  /** Withdraw. */
+  /** Withdraw and Delete. */
   actions: ActionStateDto[];
 }
 

@@ -86,6 +86,8 @@ export interface ReferenceSetConfig<T extends { id: string }> {
   warning?: (values: ReferenceFormValues, others: T[]) => string | null;
   /** The name shown in the edit panel title. */
   name: (item: T) => string;
+  /** The row's own page; the grid links its first column there. */
+  rowHref?: (item: T) => string;
   /** The panel that fills the set from a spreadsheet; the set has an Import button for those who may edit it. */
   importer?: ComponentType<{ onImported: () => void; onClose: () => void }>;
 }
@@ -132,6 +134,20 @@ export const optional = (value: ReferenceFormValues[string] | undefined) => text
 export const flag = (value: ReferenceFormValues[string] | undefined) => value === true;
 export const number = (value: ReferenceFormValues[string] | undefined) => Number(text(value));
 export const optionalNumber = (value: ReferenceFormValues[string] | undefined) => (text(value) === '' ? null : Number(text(value)));
+
+/** The Edit button column of a set's grid, for those who may edit it. */
+export const editColumn = <T,>(name: (row: T) => string, onEdit: (row: T) => void): GridColumn<T> => ({
+  field: 'actions',
+  header: 'Actions',
+  sortable: false,
+  exportFields: [],
+  align: 'end',
+  render: (row) => (
+    <button type="button" className="btn btn-outline-primary btn-sm" aria-label={`Edit ${name(row)}`} onClick={() => onEdit(row)}>
+      Edit
+    </button>
+  ),
+});
 
 export const activeColumn = <T extends { isActive: boolean }>(): GridColumn<T> => ({
   field: 'isActive',
@@ -315,6 +331,7 @@ export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
     isActive: flag(v.isActive),
   }),
   name: (i) => i.shortName,
+  rowHref: (i) => paths.institution(i.id),
 };
 
 export const programsConfig: ReferenceSetConfig<ProgramRefDto> = {

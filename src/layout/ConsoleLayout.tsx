@@ -8,6 +8,7 @@ import { activeNavItem, visibleNavigation } from './navigation';
 import { SideNav } from './SideNav';
 import { MAIN_CONTENT_ID, SkipLink } from './SkipLink';
 import { TopBar } from './TopBar';
+import { useAttention } from './useAttention';
 import { useClosedGroups } from './useClosedGroups';
 
 const RAIL_PREFERENCE = 'mmf-console-nav-collapsed';
@@ -29,9 +30,10 @@ export function ConsoleLayout() {
   const [rail, setRail] = useState(() => readPreference(RAIL_PREFERENCE, false));
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const groups = useMemo(() => (user ? visibleNavigation(user.permissions, user.demoEnabled) : []), [user]);
+  const groups = useMemo(() => (user ? visibleNavigation(user.permissions, user.demoEnabled, user.institution !== null) : []), [user]);
   const active = useMemo(() => activeNavItem(groups, location.pathname), [groups, location.pathname]);
   const { closed, toggle } = useClosedGroups(active?.group);
+  const { counts } = useAttention();
 
   // The drawer belongs to narrow screens only.
   if (wide && drawerOpen) setDrawerOpen(false);
@@ -59,7 +61,7 @@ export function ConsoleLayout() {
     });
   };
 
-  const navProps = { groups, activeTo: active?.to, closedGroups: closed, onToggleGroup: toggle };
+  const navProps = { groups, activeTo: active?.to, closedGroups: closed, onToggleGroup: toggle, counts };
 
   return (
     <div className={`mmf-shell ${rail ? 'is-rail' : ''}`}>

@@ -22,10 +22,10 @@ describe('Users grid (shared DataGrid)', () => {
     expect(within(grid).getByText('New Analyst')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Clear filter' }));
-    await user.type(screen.getByLabelText('Search console users'), 'salem');
+    await user.type(screen.getByLabelText('Search users'), 'salem');
     expect(await screen.findByText('No users match')).toBeInTheDocument();
-    await user.clear(screen.getByLabelText('Search console users'));
-    await user.type(screen.getByLabelText('Search console users'), 'dana');
+    await user.clear(screen.getByLabelText('Search users'));
+    await user.type(screen.getByLabelText('Search users'), 'dana');
     expect(await within(await table()).findByText('Dana Kim')).toBeInTheDocument();
     expect(screen.getByText('1 to 1 of 1')).toBeInTheDocument();
   });

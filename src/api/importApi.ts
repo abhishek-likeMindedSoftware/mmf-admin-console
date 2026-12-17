@@ -1,4 +1,4 @@
-import { type ApiResponse, toApiError } from '@mmf/shared';
+import { type ApiResponse, toThrowableApiError } from '@mmf/shared';
 import { apiClient } from './client';
 import { fetchFile, saveFile } from './fileDownload';
 
@@ -23,7 +23,7 @@ export async function uploadSpreadsheet<T>(url: string, file: File): Promise<T> 
     if (!response.data.data) throw new Error('The import returned no result.');
     return response.data.data;
   } catch (error) {
-    throw toApiError(error);
+    throw toThrowableApiError(error);
   }
 }
 
@@ -32,7 +32,7 @@ export async function downloadImportTemplate(url: string, fallbackName: string):
   try {
     saveFile(await fetchFile(url, fallbackName));
   } catch (error) {
-    throw toApiError(error);
+    throw toThrowableApiError(error);
   }
 }
 

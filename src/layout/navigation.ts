@@ -1,3 +1,4 @@
+import type { AttentionKey } from '@mmf/shared';
 import { paths } from '@/app/paths';
 import { type Access, canAccess } from '@/auth/permissions';
 import { contentRulesHub, hubAccess } from '@/features/hubs/hubs';
@@ -9,8 +10,12 @@ export interface NavItem {
   icon: string;
   permission: Access;
   demoOnly?: boolean;
+  /** Part of the short menu a college user sees. A college user sees only these, whatever else their role allows. */
+  college?: boolean;
   /** Other path prefixes that belong to this item, so it stays current on the pages it leads to. */
   alsoActiveFor?: readonly string[];
+  /** The attention count shown as a badge on this item (what waits on the user, from `GET /console/attention`). */
+  badge?: AttentionKey;
 }
 
 export interface NavGroup {
@@ -26,8 +31,8 @@ export const navigation: NavGroup[] = [
   {
     label: 'Home',
     items: [
-      { label: 'Overview', to: paths.overview, icon: 'bi-grid-1x2', permission: 'overview.view' },
-      { label: 'Work Queue', to: paths.workQueue, icon: 'bi-inbox', permission: 'workQueue.view' },
+      { label: 'Overview', to: paths.overview, icon: 'bi-grid-1x2', permission: 'overview.view', college: true },
+      { label: 'Work Queue', to: paths.workQueue, icon: 'bi-inbox', permission: 'workQueue.view', badge: 'workQueue' },
     ],
   },
   {
@@ -49,20 +54,28 @@ export const navigation: NavGroup[] = [
     label: 'Students',
     items: [
       { label: 'Students & Profiles', to: paths.students, icon: 'bi-person-lines-fill', permission: 'students.view' },
-      { label: 'Messages', to: paths.messages, icon: 'bi-chat-dots', permission: 'deliveries.view' },
-      { label: 'Profile Corrections', to: paths.corrections, icon: 'bi-pencil-square', permission: 'workQueue.view' },
+      { label: 'Messages', to: paths.messages, icon: 'bi-chat-dots', permission: 'deliveries.view', badge: 'messages' },
+      {
+        label: 'Profile Corrections',
+        to: paths.corrections,
+        icon: 'bi-pencil-square',
+        permission: 'workQueue.view',
+        badge: 'corrections',
+      },
     ],
   },
   {
     label: 'Institutions and Exchange',
     items: [
       { label: 'Institutions', to: paths.reference('institutions'), icon: 'bi-bank', permission: 'reference.view' },
-      { label: 'Deliveries', to: paths.deliveries, icon: 'bi-send', permission: 'deliveries.view' },
+      { label: 'Deliveries', to: paths.deliveries, icon: 'bi-send', permission: 'deliveries.view', badge: 'deliveries', college: true },
       {
         label: 'Document Requests',
         to: paths.documentRequests,
         icon: 'bi-file-earmark-arrow-up',
         permission: 'documentRequests.manage',
+        badge: 'documentRequests',
+        college: true,
       },
     ],
   },
@@ -84,14 +97,14 @@ export const navigation: NavGroup[] = [
           paths.profileQuestions,
         ],
       },
-      { label: 'Our Claim Questions', to: paths.claimForms, icon: 'bi-ui-checks', permission: 'profileTemplates.view' },
+      { label: 'Our Claim Questions', to: paths.claimForms, icon: 'bi-ui-checks', permission: 'profileTemplates.view', college: true },
       { label: 'Program Settings', to: paths.rules('settings'), icon: 'bi-gear', permission: 'rules.manage' },
     ],
   },
   {
     label: 'Reports',
     items: [
-      { label: 'Reports', to: paths.reports, icon: 'bi-bar-chart-line', permission: 'reports.view' },
+      { label: 'Reports', to: paths.reports, icon: 'bi-bar-chart-line', permission: 'reports.view', college: true },
       { label: 'Report Builder', to: paths.reportBuilder, icon: 'bi-tools', permission: 'reports.view' },
       { label: 'Saved Views', to: paths.savedViews, icon: 'bi-bookmark', permission: 'reports.view' },
     ],
@@ -119,12 +132,14 @@ export const navigation: NavGroup[] = [
   },
 ];
 
-/** The groups and items this user can use; empty groups are dropped. */
-export function visibleNavigation(granted: readonly string[], demoEnabled: boolean): NavGroup[] {
+/** The groups and items this user can use; empty groups are dropped. A college user gets the short college menu. */
+export function visibleNavigation(granted: readonly string[], demoEnabled: boolean, collegeUser = false): NavGroup[] {
   return navigation
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canAccess(granted, item.permission) && (!item.demoOnly || demoEnabled)),
+      items: group.items.filter(
+        (item) => canAccess(granted, item.permission) && (!item.demoOnly || demoEnabled) && (!collegeUser || item.college),
+      ),
     }))
     .filter((group) => group.items.length > 0);
 }

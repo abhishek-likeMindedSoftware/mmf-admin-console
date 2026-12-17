@@ -24,7 +24,10 @@ import { CODE_MAX, NAME_MAX, TEXT_MAX, type TemplateForm, templateSchema } from 
 
 const FORM_ID = 'template-form';
 
-const purposeOptions = Object.entries(purposeLabels).map(([value, label]) => ({ value, label }));
+// Claim questions are made and changed on Our Claim Questions, never here.
+const purposeOptions = Object.entries(purposeLabels)
+  .filter(([value]) => value !== 'ClaimQuestions')
+  .map(([value, label]) => ({ value, label }));
 const audienceOptions = Object.entries(audienceLabels).map(([value, label]) => ({ value, label }));
 
 export interface TemplateOffcanvasProps {
@@ -148,7 +151,7 @@ export function TemplateOffcanvas({ template, onClose }: TemplateOffcanvasProps)
         <SelectField
           label="Purpose"
           options={purposeOptions}
-          hint="Profile: the student or guardian profile. Claim questions: asked when a student claims a spot."
+          hint="The student or guardian profile. Claim questions are managed on Our Claim Questions."
           error={errors.purpose?.message}
           {...register('purpose')}
         />

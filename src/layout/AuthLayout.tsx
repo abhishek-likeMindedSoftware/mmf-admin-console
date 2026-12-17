@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router';
-import { APP_NAME, PRODUCT_NAME } from '@/config/env';
+import { APP_NAME } from '@/config/env';
+import { BrandLockup } from './BrandLockup';
 import { MAIN_CONTENT_ID, SkipLink } from './SkipLink';
 
 const points = [
@@ -22,16 +23,16 @@ const points = [
 
 /**
  * The shell for sign-in and password pages, in the console's colors: a brand panel on wide screens and the form on
- * the right. A neutral title with no state seal or official logos (DHE_CONSOLE_PLAN.md section 11).
+ * the right. The brand lockup (Commonwealth seal, wordmark and app name) matches the student portal header.
  */
 export function AuthLayout() {
-  const brand = `${PRODUCT_NAME} · ${APP_NAME}`;
-
   return (
     <div className="mmf-auth">
       <SkipLink />
       <aside className="mmf-auth-aside" aria-label={`About the ${APP_NAME}`}>
-        <span className="mmf-brand">{brand}</span>
+        <span className="mmf-brand">
+          <BrandLockup size={44} light />
+        </span>
         <p className="mmf-auth-headline">Run Direct Admissions for Massachusetts public colleges.</p>
         <ul className="mmf-auth-points">
           {points.map((point) => (
@@ -50,7 +51,9 @@ export function AuthLayout() {
       </aside>
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mmf-auth-main">
         <div className="mmf-auth-mobile-brand">
-          <span className="mmf-brand">{brand}</span>
+          <span className="mmf-brand">
+            <BrandLockup />
+          </span>
         </div>
         <div className="mmf-auth-card">
           <Outlet />

@@ -8,9 +8,9 @@ describe('corrections', () => {
     expect(correctionFieldLabel('Pronouns')).toBe('Pronouns');
   });
 
-  it('opens on the open requests and offers the three system views', () => {
-    expect(CORRECTIONS_DEFAULT.filters).toEqual([{ field: 'status', op: 'in', values: ['Submitted', 'InReview'] }]);
-    expect(correctionViews.map((view) => view.key)).toEqual(['open', 'approved', 'rejected']);
+  it('opens on all requests and offers the four system views', () => {
+    expect(CORRECTIONS_DEFAULT.filters).toEqual([]);
+    expect(correctionViews.map((view) => view.key)).toEqual(['all', 'open', 'approved', 'rejected']);
     expect(correctionViews[0]?.state).toEqual(CORRECTIONS_DEFAULT);
   });
 

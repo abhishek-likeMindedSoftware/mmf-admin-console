@@ -1,4 +1,4 @@
-import type { ContentDetailDto, ContentType, UpdateContentRequest } from '@mmf/shared';
+import type { ContentDetailDto, ContentType, CreateContentRequest, UpdateContentRequest } from '@mmf/shared';
 import { z } from 'zod';
 
 // The four content types of the console (DHE_CONSOLE_PLAN.md section 11, "Content and rules") and the editor's form.
@@ -8,6 +8,9 @@ export const TITLE_MAX = 150;
 export const PAGE_MAX = 40;
 export const SUBJECT_MAX = 200;
 export const BODY_MAX = 20_000;
+/** An acknowledgment's code (the column holds 40) and its highest position, as in the API (ContentService.cs, AcknowledgmentKind). */
+export const CODE_PATTERN = /^[a-z][a-z0-9_]{2,39}$/;
+export const SORT_ORDER_MAX = 1000;
 
 /** How long the editor waits after the last keystroke before it asks the API for a new preview. */
 export const PREVIEW_DEBOUNCE_MS = 600;
@@ -82,6 +85,13 @@ export const VERSION_NOTE =
 
 type TextKey = 'body' | 'title' | 'page' | 'subject';
 
+/** A position is blank (unchanged, or last for a new item) or a whole number from 0 to the maximum. */
+export function isValidSortOrder(text: string): boolean {
+  const value = text.trim();
+  if (value === '') return true;
+  return /^\d+$/.test(value) && Number(value) <= SORT_ORDER_MAX;
+}
+
 /** The zod schema for a type, mirroring the API's checks (ContentKinds.cs Validate and ValidateFields). */
 export function contentSchema(type: ContentType) {
   return z
@@ -93,6 +103,7 @@ export function contentSchema(type: ContentType) {
       isRequired: z.boolean(),
       appliesTo: z.enum(['', 'Student', 'Guardian']),
       under18Only: z.boolean(),
+      sortOrder: z.string(),
     })
     .superRefine((values, context) => {
       const check = (field: TextKey, label: string, max: number, required: boolean) => {
@@ -112,6 +123,13 @@ export function contentSchema(type: ContentType) {
       if (type === 'email-templates') {
         check('subject', 'subject', SUBJECT_MAX, true);
       }
+      if (type === 'acknowledgments' && !isValidSortOrder(values.sortOrder)) {
+        context.addIssue({
+          code: 'custom',
+          path: ['sortOrder'],
+          error: `Enter a whole number from 0 to ${SORT_ORDER_MAX.toLocaleString('en-US')}, or leave it blank.`,
+        });
+      }
       if (type === 'consents' && values.appliesTo === '') {
         context.addIssue({ code: 'custom', path: ['appliesTo'], message: 'Choose who gives the consent.' });
       }
@@ -130,6 +148,7 @@ export function contentFormValues(item: ContentDetailDto): ContentForm {
     isRequired: item.isRequired ?? true,
     appliesTo: item.appliesTo ?? '',
     under18Only: item.under18Only ?? false,
+    sortOrder: item.sortOrder === null ? '' : String(item.sortOrder),
   };
 }
 
@@ -140,7 +159,11 @@ export function toUpdateRequest(type: ContentType, values: ContentForm): UpdateC
     case 'blocks':
       return { body, title: values.title.trim() || null, page: values.page.trim() };
     case 'acknowledgments':
-      return { body, isRequired: values.isRequired };
+      return {
+        body,
+        isRequired: values.isRequired,
+        ...(values.sortOrder.trim() === '' ? {} : { sortOrder: Number(values.sortOrder.trim()) }),
+      };
     case 'consents':
       return {
         body,
@@ -166,3 +189,31 @@ export function insertMergeField(
 }
 
 export { previewDocument } from '@/components/emailDocument';
+
+/** The form of the New acknowledgment panel. */
+export const newAcknowledgmentSchema = z.object({
+  code: z.string().refine((value) => CODE_PATTERN.test(value.trim()), {
+    error: 'Use 3 to 40 lowercase letters, digits or underscores, starting with a letter.',
+  }),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Enter the text.')
+    .max(BODY_MAX, `Use ${BODY_MAX.toLocaleString('en-US')} characters or fewer.`),
+  isRequired: z.boolean(),
+  sortOrder: z.string().refine(isValidSortOrder, {
+    error: `Enter a whole number from 0 to ${SORT_ORDER_MAX.toLocaleString('en-US')}, or leave it blank.`,
+  }),
+});
+
+export type NewAcknowledgmentForm = z.infer<typeof newAcknowledgmentSchema>;
+
+export function toCreateRequest(values: NewAcknowledgmentForm): CreateContentRequest {
+  const sortOrder = values.sortOrder.trim();
+  return {
+    code: values.code.trim(),
+    body: values.body.trim(),
+    isRequired: values.isRequired,
+    ...(sortOrder === '' ? {} : { sortOrder: Number(sortOrder) }),
+  };
+}

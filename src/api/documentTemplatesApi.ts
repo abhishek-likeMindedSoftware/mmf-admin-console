@@ -1,7 +1,7 @@
-import { type ApiResponse, type DocumentTemplateDto, type MergeFieldsDto, toApiError } from '@mmf/shared';
+import { type ApiResponse, type DocumentTemplateDto, type MergeFieldsDto, toThrowableApiError } from '@mmf/shared';
 import { baseApi } from './baseApi';
 import { apiClient } from './client';
-import { openFileInNewTab, openStoredFile } from './fileDownload';
+import { type FetchedFileSource, fetchFileSource, openStoredFile } from './fileDownload';
 import { DocumentTemplateRoutes } from './routes';
 
 const LIST_TAG = { type: 'DocumentTemplates' as const, id: 'LIST' };
@@ -55,7 +55,7 @@ export async function uploadDocumentTemplate(
     refresh();
     return response.data.data;
   } catch (error) {
-    throw toApiError(error);
+    throw toThrowableApiError(error);
   }
 }
 
@@ -67,15 +67,15 @@ export async function downloadDocumentTemplate(template: DocumentTemplateDto): P
   try {
     await openStoredFile(DocumentTemplateRoutes.fileLink(template.id), DocumentTemplateRoutes.file(template.id), template.fileName);
   } catch (error) {
-    throw toApiError(error);
+    throw toThrowableApiError(error);
   }
 }
 
-/** Opens the PDF preview of a version (filled with Maya's data) in a new tab. Throws an `ApiError`. */
-export async function previewDocumentTemplate(template: DocumentTemplateDto): Promise<void> {
+/** Fetches the PDF preview of a version (filled with Maya's data) for the pop-up frame. Throws an `ApiError`. */
+export async function previewDocumentTemplate(template: DocumentTemplateDto): Promise<FetchedFileSource> {
   try {
-    await openFileInNewTab(DocumentTemplateRoutes.preview(template.id), `${template.code}-preview.pdf`);
+    return await fetchFileSource(DocumentTemplateRoutes.preview(template.id), `${template.code}-preview.pdf`);
   } catch (error) {
-    throw toApiError(error);
+    throw toThrowableApiError(error);
   }
 }

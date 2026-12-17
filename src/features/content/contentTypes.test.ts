@@ -24,6 +24,7 @@ const item: ContentDetailDto = {
   subject: null,
   page: 'claim',
   isRequired: null,
+  sortOrder: null,
   appliesTo: null,
   under18Only: null,
   mergeFields: ['institution'],
@@ -51,6 +52,11 @@ describe('content form', () => {
     expect(contentSchema('consents').safeParse(values).success).toBe(false);
     expect(contentSchema('consents').safeParse({ ...values, appliesTo: 'Guardian' }).success).toBe(true);
     expect(contentSchema('acknowledgments').safeParse({ ...values, page: '' }).success).toBe(true);
+    expect(contentSchema('acknowledgments').safeParse({ ...values, sortOrder: '3' }).success).toBe(true);
+    expect(contentSchema('acknowledgments').safeParse({ ...values, sortOrder: '-1' }).success).toBe(false);
+    expect(contentSchema('acknowledgments').safeParse({ ...values, sortOrder: '1001' }).success).toBe(false);
+    expect(contentSchema('acknowledgments').safeParse({ ...values, sortOrder: '1.5' }).success).toBe(false);
+    expect(contentSchema('acknowledgments').safeParse({ ...values, sortOrder: 'x' }).success).toBe(false);
   });
 
   it('sends only the fields the type has', () => {
@@ -58,6 +64,7 @@ describe('content form', () => {
     expect(toUpdateRequest('blocks', values)).toEqual({ body: 'Text', title: 'What happens next', page: 'claim' });
     expect(toUpdateRequest('email-templates', values)).toEqual({ body: 'Text', subject: 'Hi' });
     expect(toUpdateRequest('acknowledgments', values)).toEqual({ body: 'Text', isRequired: true });
+    expect(toUpdateRequest('acknowledgments', { ...values, sortOrder: ' 2 ' })).toEqual({ body: 'Text', isRequired: true, sortOrder: 2 });
     expect(toUpdateRequest('consents', values)).toEqual({ body: 'Text', appliesTo: 'Student', under18Only: false });
   });
 });

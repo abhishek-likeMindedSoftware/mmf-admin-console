@@ -1,6 +1,6 @@
-import type { ConsoleDocumentRequestDetailDto, CreateDocumentRequestRequest } from '@mmf/shared';
+import type { ConsoleDocumentRequestDetailDto, CreateDocumentRequestRequest, DocumentRequestStudentDto } from '@mmf/shared';
 import { baseApi } from './baseApi';
-import { openStoredFile } from './fileDownload';
+import { downloadStoredFile, getStoredFileViewUrl } from './fileDownload';
 import { DocumentRequestRoutes } from './routes';
 
 /** The Document requests grid (`DataGrid` resource). */
@@ -19,6 +19,12 @@ export const documentRequestsApi = baseApi.injectEndpoints({
       query: (id) => ({ url: DocumentRequestRoutes.detail(id) }),
       providesTags: (_result, _error, id) => [{ type: 'DocumentRequests', id }],
     }),
+    /** The students a request can go to: a college's claimed students, every student for DHE staff. `search` narrows the 50 shown. */
+    documentRequestStudents: build.query<DocumentRequestStudentDto[], string>({
+      query: (search) => ({ url: DocumentRequestRoutes.students, params: search ? { search } : undefined }),
+      // A new claim or a changed student can change who is listed.
+      providesTags: ['Claims', 'Students'],
+    }),
     createDocumentRequest: build.mutation<ConsoleDocumentRequestDetailDto, CreateDocumentRequestRequest>({
       query: (body) => ({ url: DocumentRequestRoutes.list, method: 'POST', body }),
       invalidatesTags: (result) => (result ? changed(result.request.id) : []),
@@ -34,12 +40,18 @@ export const documentRequestsApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useDocumentRequestQuery, useCreateDocumentRequestMutation, useAcceptDocumentMutation, useReturnDocumentMutation } =
-  documentRequestsApi;
+export const {
+  useDocumentRequestQuery,
+  useDocumentRequestStudentsQuery,
+  useCreateDocumentRequestMutation,
+  useAcceptDocumentMutation,
+  useReturnDocumentMutation,
+} = documentRequestsApi;
 
-/** Shows one uploaded file (PDF or image) in a new tab through its SAS link (the API audits each open). */
-export async function downloadStudentDocument(documentId: string, fileName: string): Promise<void> {
-  await openStoredFile(DocumentRequestRoutes.documentLink(documentId), DocumentRequestRoutes.document(documentId), fileName, {
-    view: true,
-  });
-}
+/** The short-lived link to show one student file in a frame (the API audits each open). */
+export const viewStudentDocument = (documentId: string, fileName: string) =>
+  getStoredFileViewUrl(DocumentRequestRoutes.documentLink(documentId), DocumentRequestRoutes.document(documentId), fileName);
+
+/** Saves one student file through a SAS link asked for as an attachment (audited). */
+export const downloadStudentDocument = (documentId: string, fileName: string) =>
+  downloadStoredFile(DocumentRequestRoutes.documentLink(documentId), DocumentRequestRoutes.document(documentId), fileName);
