@@ -838,7 +838,19 @@ export interface StudentContactDto {
   preferredLanguage: string;
 }
 
-/** `GET /console/students/{id}/profile` and the result of `PUT .../contact`. */
+/** The school record fields Edit record changes, as they are now (the address and middle school are in `dese`). */
+export interface StudentRecordDto {
+  firstName: string;
+  middleName: string | null;
+  lastName: string;
+  suffix: string | null;
+  dateOfBirth: IsoDate;
+  /** The DESE organization code of the student's high school. */
+  highSchoolCode: string;
+  graduationYear: number;
+}
+
+/** `GET /console/students/{id}/profile` and the result of `PUT .../contact` and `PUT .../record`. */
 export interface StudentProfileTabDto {
   /** The full SASID, staff only. */
   sasid: string;
@@ -847,7 +859,9 @@ export interface StudentProfileTabDto {
   /** Bound fields staff may change through Edit contact. */
   staffEditableFields: string[];
   contact: StudentContactDto;
-  /** The DESE home address and middle school, read only. */
+  /** The names, date of birth, high school and graduation year Edit record changes. */
+  record: StudentRecordDto;
+  /** The DESE home address and middle school (Edit record changes them). */
   dese: StudentDeseFactsDto;
 }
 
@@ -898,6 +912,28 @@ export interface UpdateStudentContactRequest {
   mobilePhone: string | null;
   smsOptIn: boolean;
   preferredLanguage: string;
+  reason: string;
+}
+
+/**
+ * `PUT /console/students/{id}/record` (staff who change records): replaces the names, date of birth, high school,
+ * graduation year, middle school and home address. Not the SASID. Blank optional text is sent as null.
+ */
+export interface UpdateStudentRecordRequest {
+  firstName: string;
+  middleName: string | null;
+  lastName: string;
+  suffix: string | null;
+  dateOfBirth: IsoDate;
+  /** The DESE organization code of an active high school, or the student's current one. */
+  highSchoolCode: string;
+  graduationYear: number;
+  middleSchoolName: string | null;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
   reason: string;
 }
 

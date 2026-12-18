@@ -15,20 +15,19 @@ const FIRST_BIRTH_YEAR = 1980;
 const POSTAL_CODE = /^[0-9]{5}(-[0-9]{4})?$/;
 
 const tooLong = (max: number) => `Use ${String(max)} characters or fewer.`;
-const text = (max: number) => z.string().trim().max(max, tooLong(max));
+/** Optional text of at most `max` characters. */
+export const text = (max: number) => z.string().trim().max(max, tooLong(max));
 const required = (label: string, max: number) => text(max).min(1, `Enter the ${label}.`);
 
-/** The Add Student form, as the API checks it. Numbers stay text until `toCreateStudentRequest`. */
-export const addStudentSchema = z.object({
-  sasid: z
-    .string()
-    .trim()
-    .regex(new RegExp(`^[0-9]{${String(SASID_LENGTH)}}$`), `The SASID is ${String(SASID_LENGTH)} digits.`),
+/**
+ * The school record fields Add Student and Edit record share, as the API checks them (StudentRecordRules). Numbers stay
+ * text until the form is turned into a request.
+ */
+export const recordFields = {
   firstName: required('first name', NAME_MAX),
   middleName: text(NAME_MAX),
   lastName: required('last name', NAME_MAX),
   suffix: text(SUFFIX_MAX),
-  preferredName: text(PREFERRED_NAME_MAX),
   dateOfBirth: z
     .string()
     .min(1, 'Enter the date of birth.')
@@ -50,6 +49,16 @@ export const addStudentSchema = z.object({
   city: required('city', CITY_MAX),
   state: z.string().refine((value) => (US_STATES as readonly string[]).includes(value), 'Choose the state.'),
   postalCode: z.string().trim().regex(POSTAL_CODE, 'Enter a 5-digit ZIP code, such as 02108.'),
+};
+
+/** The Add Student form, as the API checks it. Numbers stay text until `toCreateStudentRequest`. */
+export const addStudentSchema = z.object({
+  sasid: z
+    .string()
+    .trim()
+    .regex(new RegExp(`^[0-9]{${String(SASID_LENGTH)}}$`), `The SASID is ${String(SASID_LENGTH)} digits.`),
+  ...recordFields,
+  preferredName: text(PREFERRED_NAME_MAX),
   email: text(EMAIL_MAX).refine((value) => value === '' || z.email().safeParse(value).success, 'Enter an email like name@example.org.'),
   mobilePhone: text(PHONE_MAX).refine((value) => value === '' || PHONE_PATTERN.test(value), 'Enter a phone number like 617-555-0100.'),
   preferredLanguage: z.string(),
@@ -85,9 +94,11 @@ function todayIso(): string {
   return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+/** Blank optional text is sent as null; anything else trimmed. */
+export const optional = (value: string): string | null => (value.trim() === '' ? null : value.trim());
+
 /** Blank optional text is sent as null. */
 export function toCreateStudentRequest(form: AddStudentForm): CreateStudentRequest {
-  const optional = (value: string) => (value.trim() === '' ? null : value.trim());
   return {
     sasid: form.sasid.trim(),
     firstName: form.firstName.trim(),

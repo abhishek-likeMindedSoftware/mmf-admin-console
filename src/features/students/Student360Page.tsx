@@ -53,12 +53,13 @@ import { offerColumns, offerKey } from '@/features/offer-files/offerColumns';
 import { AttemptsTable } from '@/features/work-queue/AttemptsTable';
 import { LinkOffcanvas } from '@/features/work-queue/LinkOffcanvas';
 import { EditContactOffcanvas } from './EditContactOffcanvas';
+import { EditRecordOffcanvas } from './EditRecordOffcanvas';
 import { findAction } from '@/features/work-queue/workQueue';
 import { CorrectionsTab, DocumentsTab, MessagesTab, NotificationLogTab, TasksDocumentsTab } from './StudentRecordTabs';
 import { STUDENT_TABS, isStudentTab, openPendingTab, pageCount, portalPreviewUrl, studentHeading } from './student360';
 import { WithdrawClaimOffcanvas } from './WithdrawClaimOffcanvas';
 
-type Panel = 'contact' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview' | 'document' | 'delete';
+type Panel = 'contact' | 'record' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview' | 'document' | 'delete';
 
 interface ReasonPanelProps {
   title: string;
@@ -203,6 +204,16 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
                 onClick={() => setPanel('contact')}
               >
                 Edit contact
+              </button>
+            )}
+            {can('students.editRecord') && (
+              <button
+                type="button"
+                className="btn btn-outline-primary"
+                disabled={!profile.data}
+                onClick={() => setPanel('record')}
+              >
+                Edit record
               </button>
             )}
             {can('documentRequests.manage') && (
@@ -358,6 +369,15 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
       )}
       {panel === 'contact' && profile.data && (
         <EditContactOffcanvas studentId={student.id} studentName={name} contact={profile.data.contact} onClose={close} />
+      )}
+      {panel === 'record' && profile.data && (
+        <EditRecordOffcanvas
+          studentId={student.id}
+          studentName={name}
+          profile={profile.data}
+          currentSchool={{ name: student.highSchool, district: student.district }}
+          onClose={close}
+        />
       )}
       {panel === 'unlock' &&
         reasonPanel({
@@ -539,7 +559,7 @@ function ProfileTab({ student, profile }: { student: Student360Dto; profile: Pro
             <dd className="col-6 font-monospace">{data.sasid}</dd>
             <dt className="col-6">Legal name</dt>
             <dd className="col-6">
-              {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ')}
+              {[data.record.firstName, data.record.middleName, data.record.lastName, data.record.suffix].filter(Boolean).join(' ')}
             </dd>
             <dt className="col-6">Date of birth</dt>
             <dd className="col-6">

@@ -8,7 +8,7 @@ import {
   useErrorMessage,
 } from '@mmf/shared';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useReminderStatusQuery, useSendRemindersMutation } from '@/api/settingsApi';
 import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';

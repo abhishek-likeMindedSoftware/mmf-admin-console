@@ -13,6 +13,7 @@ import type {
   StudentTasksDocumentsTabDto,
   StudentProfileTabDto,
   UpdateStudentContactRequest,
+  UpdateStudentRecordRequest,
 } from '@mmf/shared';
 import { baseApi } from './baseApi';
 import { StudentRoutes } from './routes';
@@ -22,7 +23,7 @@ export const studentOffersResource = (id: string) => `students/${encodeURICompon
 
 const STUDENTS_GRID = { type: 'Grid' as const, id: 'students' };
 
-/** The Student 360 tabs and Edit contact (DHE_CONSOLE_PLAN.md section 8.3). The header and linking are in workQueueApi. */
+/** The Student 360 tabs, Edit contact and Edit record (DHE_CONSOLE_PLAN.md section 8.3). The header and linking are in workQueueApi. */
 export const studentsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     studentProfile: build.query<StudentProfileTabDto, string>({
@@ -83,6 +84,12 @@ export const studentsApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({ url: StudentRoutes.tab(id, 'contact'), method: 'PUT', body }),
       invalidatesTags: ['Students', STUDENTS_GRID],
     }),
+
+    /** Names, school and address changes show in the header, the grid and the offers and claims that name the student. */
+    updateStudentRecord: build.mutation<StudentProfileTabDto, { id: string; body: UpdateStudentRecordRequest }>({
+      query: ({ id, body }) => ({ url: StudentRoutes.tab(id, 'record'), method: 'PUT', body }),
+      invalidatesTags: ['Students', 'Offers', STUDENTS_GRID, { type: 'Grid', id: 'offers' }],
+    }),
   }),
 });
 
@@ -99,4 +106,5 @@ export const {
   useCreateStudentMutation,
   useDeleteStudentMutation,
   useUpdateStudentContactMutation,
+  useUpdateStudentRecordMutation,
 } = studentsApi;

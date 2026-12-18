@@ -106,7 +106,7 @@ export const SettingsRoutes = {
   sendReminders: '/console/settings/reminders/send',
 } as const;
 
-/** The Student 360 tabs and Edit contact (DHE_CONSOLE_PLAN.md section 8.3). */
+/** The Student 360 tabs, Edit contact and Edit record (DHE_CONSOLE_PLAN.md section 8.3). */
 export const StudentRoutes = {
   root: '/console/students',
   student: (id: string) => `/console/students/${encodeURIComponent(id)}`,
@@ -118,6 +118,7 @@ export const StudentRoutes = {
       | 'guardians'
       | 'history'
       | 'contact'
+      | 'record'
       | 'corrections'
       | 'tasks-documents'
       | 'messages'

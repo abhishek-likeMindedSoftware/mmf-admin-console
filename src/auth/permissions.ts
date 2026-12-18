@@ -17,6 +17,7 @@ export const permissionCatalog = [
     permissions: [
       { key: 'students.view', label: 'See students, offers and claims' },
       { key: 'students.editContact', label: 'Edit student contact details' },
+      { key: 'students.editRecord', label: 'Edit student record details (names, schools, address)' },
       { key: 'students.unlock', label: 'Unlock student accounts' },
       { key: 'students.link', label: 'Link students to their records' },
       { key: 'students.unlink', label: 'Unlink students' },
