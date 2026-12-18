@@ -11,6 +11,7 @@ import {
   SectionCard,
   type Student360Dto,
   type StudentInvitationSummaryDto,
+  type IdentityAnswerKeyDto,
   type StudentProfileTabDto,
   StatusBadge,
   formatDate,
@@ -20,7 +21,7 @@ import {
   useToast,
 } from '@mmf/shared';
 import { useSendInvitationsMutation } from '@/api/invitationsApi';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import {
   studentOffersResource,
@@ -330,6 +331,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
                 <dt className="col-sm-3">Failed question sets</dt>
                 <dd className="col-sm-9">{linking.data.failedSetCount}</dd>
               </dl>
+              <IdentityAnswerKey answers={linking.data.identityAnswers} />
               <AttemptsTable attempts={linking.data.attempts} />
             </>
           )}
@@ -490,6 +492,30 @@ function InvitationState({ invitation }: { invitation: StudentInvitationSummaryD
   );
 }
 
+/** The right answer to each active identity question, so staff can help a student who is stuck. */
+function IdentityAnswerKey({ answers }: { answers: IdentityAnswerKeyDto[] }) {
+  if (answers.length === 0) return null;
+  return (
+    <div className="mb-4">
+      <h3 className="h6">Identity question answers</h3>
+      <p className="small text-secondary mb-2">
+        The answer the portal accepts for each active question, from the DESE record. A question with no value on the record is never asked.
+      </p>
+      <dl className="row small mb-0">
+        {answers.map((a) => (
+          <Fragment key={a.code}>
+            <dt className="col-sm-5">
+              {a.prompt}
+              {a.isSchoolHistory && <span className="badge text-bg-light border ms-2">School history</span>}
+            </dt>
+            <dd className="col-sm-7">{a.answer ?? <span className="text-secondary">Not on the record (not asked)</span>}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 interface ProfileQueryState {
   isLoading: boolean;
   error?: unknown;
@@ -501,7 +527,7 @@ function ProfileTab({ student, profile }: { student: Student360Dto; profile: Pro
   if (profile.isLoading) return <BusyIndicator label="Loading the profile" />;
   if (profile.error || !profile.data) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />;
   const data: StudentProfileTabDto = profile.data;
-  const { contact } = data;
+  const { contact, dese } = data;
   const empty = <span className="text-secondary">Not given</span>;
 
   return (
@@ -529,6 +555,16 @@ function ProfileTab({ student, profile }: { student: Student360Dto; profile: Pro
             <dd className="col-6">{contact.smsOptIn ? 'On' : 'Off'}</dd>
             <dt className="col-6">Preferred language</dt>
             <dd className="col-6">{contact.preferredLanguage.toUpperCase()}</dd>
+            <dt className="col-6">Home address</dt>
+            <dd className="col-6">
+              {dese.addressLine1}
+              {dese.addressLine2 && <span className="d-block">{dese.addressLine2}</span>}
+              <span className="d-block">
+                {dese.city}, {dese.state} {dese.postalCode}
+              </span>
+            </dd>
+            <dt className="col-6">Middle school</dt>
+            <dd className="col-6">{dese.middleSchoolName ?? empty}</dd>
           </dl>
         </SectionCard>
       </div>

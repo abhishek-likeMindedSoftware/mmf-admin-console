@@ -22,6 +22,7 @@ import { useProgramSettingsQuery, useUpdateProgramSettingsMutation } from '@/api
 import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
 import { ReasonOffcanvas } from '@/components/ReasonOffcanvas';
+import { ClaimWindowCard } from './ClaimWindowCard';
 import {
   formFieldFor,
   type ProgramSettingsForm,
@@ -176,12 +177,36 @@ function SettingsForm({ settings, canEdit, onSaved, onEdit }: SettingsFormProps)
 
   const fields: Record<ProgramSettingKey, ReactNode> = {
     maxActiveClaims: numberField('maxActiveClaims', 'One spot per student; the database enforces it as well.'),
+    allowWithdrawal: (
+      <CheckboxField
+        asSwitch
+        label={SETTING_LABELS.allowWithdrawal}
+        hint={hint('allowWithdrawal', 'Until the term change deadline (or the claim deadline when there is none). After that, students contact DHE.')}
+        {...register('allowWithdrawal')}
+      />
+    ),
+    allowClaimAfterWithdrawal: (
+      <CheckboxField
+        asSwitch
+        label={SETTING_LABELS.allowClaimAfterWithdrawal}
+        hint={hint('allowClaimAfterWithdrawal', 'When off, a student who withdrew contacts DHE to claim at another college.')}
+        {...register('allowClaimAfterWithdrawal')}
+      />
+    ),
     allowChangeSelection: (
       <CheckboxField
         asSwitch
         label={SETTING_LABELS.allowChangeSelection}
-        hint={hint('allowChangeSelection', 'Until the term change deadline (or the claim deadline when there is none).')}
+        hint={hint('allowChangeSelection', 'Withdraw and start a claim at another college in one step, until the same deadline.')}
         {...register('allowChangeSelection')}
+      />
+    ),
+    remindersEnabled: (
+      <CheckboxField
+        asSwitch
+        label={SETTING_LABELS.remindersEnabled}
+        hint={hint('remindersEnabled', 'Turn off to stop reminders without losing the reminder days.')}
+        {...register('remindersEnabled')}
       />
     ),
     reminderDaysBeforeDeadline: (
@@ -249,6 +274,7 @@ function SettingsForm({ settings, canEdit, onSaved, onEdit }: SettingsFormProps)
 
   return (
     <>
+      <ClaimWindowCard />
       <FormAlert message={formError} />
       <form noValidate aria-label={TITLE} onSubmit={(event) => void onSubmit(event)}>
         <fieldset disabled={!canEdit} className="border-0 p-0 m-0 min-w-0">

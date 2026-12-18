@@ -102,6 +102,8 @@ export const DocumentTemplateRoutes = {
 /** Configuration > Program Settings (DHE_CONSOLE_PLAN.md section 8.3). */
 export const SettingsRoutes = {
   settings: '/console/settings',
+  reminders: '/console/settings/reminders',
+  sendReminders: '/console/settings/reminders/send',
 } as const;
 
 /** The Student 360 tabs and Edit contact (DHE_CONSOLE_PLAN.md section 8.3). */

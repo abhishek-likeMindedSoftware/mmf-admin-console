@@ -29,6 +29,9 @@ export const SUPPORTED_UPLOAD_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'heic', 'tif
 export const SETTING_LABELS: Record<ProgramSettingKey, string> = {
   maxActiveClaims: 'Active claims per student',
   allowChangeSelection: 'Students can change their selection',
+  allowWithdrawal: 'Students can withdraw a claim',
+  allowClaimAfterWithdrawal: 'Students can claim again after withdrawing',
+  remindersEnabled: 'Send deadline reminders',
   reminderDaysBeforeDeadline: 'Reminder days before a deadline',
   findRecordMaxAttempts: 'Record searches before the help path',
   identityQuestionsPerSet: 'Identity questions per set',
@@ -52,8 +55,15 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   {
     title: 'Claims',
-    description: 'How many spots a student can hold, changing a selection, and deadline reminders.',
-    fields: ['maxActiveClaims', 'allowChangeSelection', 'reminderDaysBeforeDeadline'],
+    description: 'How many spots a student can hold, withdrawing or changing a selection, and deadline reminders.',
+    fields: [
+      'maxActiveClaims',
+      'allowWithdrawal',
+      'allowClaimAfterWithdrawal',
+      'allowChangeSelection',
+      'remindersEnabled',
+      'reminderDaysBeforeDeadline',
+    ],
   },
   {
     title: 'Linking and identity',
@@ -101,6 +111,9 @@ export const parseReminderDays = (text: string): string[] => text.split(/[\s,]+/
 export const programSettingsSchema = z.object({
   maxActiveClaims: wholeNumber(SETTING_LIMITS.maxActiveClaims),
   allowChangeSelection: z.boolean(),
+  allowWithdrawal: z.boolean(),
+  allowClaimAfterWithdrawal: z.boolean(),
+  remindersEnabled: z.boolean(),
   reminderDaysBeforeDeadline: z
     .string()
     .superRefine((text, context) => {
@@ -144,6 +157,9 @@ const isSupportedType = (type: string): type is (typeof SUPPORTED_UPLOAD_TYPES)[
 export const settingsFormValues = (settings: ProgramSettingsDto): ProgramSettingsForm => ({
   maxActiveClaims: String(settings.maxActiveClaims),
   allowChangeSelection: settings.allowChangeSelection,
+  allowWithdrawal: settings.allowWithdrawal,
+  allowClaimAfterWithdrawal: settings.allowClaimAfterWithdrawal,
+  remindersEnabled: settings.remindersEnabled,
   reminderDaysBeforeDeadline: settings.reminderDaysBeforeDeadline.join(', '),
   findRecordMaxAttempts: String(settings.findRecordMaxAttempts),
   identityQuestionsPerSet: String(settings.identityQuestionsPerSet),
@@ -162,6 +178,9 @@ export const settingsFormValues = (settings: ProgramSettingsDto): ProgramSetting
 export const toSettingsValues = (form: ProgramSettingsForm): ProgramSettingsValues => ({
   maxActiveClaims: Number(form.maxActiveClaims),
   allowChangeSelection: form.allowChangeSelection,
+  allowWithdrawal: form.allowWithdrawal,
+  allowClaimAfterWithdrawal: form.allowClaimAfterWithdrawal,
+  remindersEnabled: form.remindersEnabled,
   reminderDaysBeforeDeadline: [...new Set(parseReminderDays(form.reminderDaysBeforeDeadline).map(Number))].sort((a, b) => b - a),
   findRecordMaxAttempts: Number(form.findRecordMaxAttempts),
   identityQuestionsPerSet: Number(form.identityQuestionsPerSet),

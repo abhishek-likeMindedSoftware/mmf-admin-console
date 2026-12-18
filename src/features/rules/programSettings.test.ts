@@ -11,6 +11,9 @@ import {
 const seeded: ProgramSettingsDto = {
   maxActiveClaims: 1,
   allowChangeSelection: true,
+  allowWithdrawal: true,
+  allowClaimAfterWithdrawal: true,
+  remindersEnabled: true,
   guardianConsentRequiredUnder18: true,
   reminderDaysBeforeDeadline: [30, 14, 3, 0],
   findRecordMaxAttempts: 2,
@@ -42,7 +45,7 @@ describe('program settings form', () => {
       'Uploads',
       'Support',
     ]);
-    expect(new Set(SETTING_KEYS).size).toBe(13);
+    expect(new Set(SETTING_KEYS).size).toBe(16);
   });
 
   it('accepts the seeded settings and sends them back unchanged', () => {

@@ -806,6 +806,16 @@ export interface StudentLinkingTabDto {
   linkedAccountEmail: string | null;
   failedSetCount: number;
   attempts: LinkAttemptDto[];
+  /** Every active identity question with the answer the portal accepts; `answer` is null when the record has no value (the question is skipped). */
+  identityAnswers: IdentityAnswerKeyDto[];
+}
+
+/** One identity question and its right answer, worked out from the record. */
+export interface IdentityAnswerKeyDto {
+  code: string;
+  prompt: string;
+  isSchoolHistory: boolean;
+  answer: string | null;
 }
 
 /** Links the record to the account of one of its sign-in attempts. */
@@ -837,6 +847,18 @@ export interface StudentProfileTabDto {
   /** Bound fields staff may change through Edit contact. */
   staffEditableFields: string[];
   contact: StudentContactDto;
+  /** The DESE home address and middle school, read only. */
+  dese: StudentDeseFactsDto;
+}
+
+/** The DESE home address and middle school the identity questions are answered from. */
+export interface StudentDeseFactsDto {
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  middleSchoolName: string | null;
 }
 
 /** `GET /console/students/{id}/claims`: one claim row. */
