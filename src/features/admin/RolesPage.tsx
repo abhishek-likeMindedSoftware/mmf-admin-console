@@ -1,7 +1,7 @@
 import {
   EmptyState,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type RoleDto,
   SectionCard,
@@ -42,7 +42,7 @@ export function RolesPage() {
         <div className="col-12">
           <SectionCard title="All roles">
             {roles.isLoading ? (
-              <LoadingPlaceholder label="Loading roles" lines={5} />
+              <BusyIndicator label="Loading roles" />
             ) : roles.error ? (
               <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />
             ) : !roles.data || roles.data.length === 0 ? (

@@ -3,7 +3,7 @@ import {
   ErrorState,
   formatDateTime,
   isIsoDate,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type ReportFilterDefDto,
   SectionCard,
@@ -50,7 +50,7 @@ export function ReportPage() {
         }
       />
       {report.isLoading && !shown ? (
-        <LoadingPlaceholder label="Loading the report" lines={8} />
+        <BusyIndicator label="Loading the report" />
       ) : !shown ? (
         <ErrorState error={report.error} title="We could not load this report" onRetry={() => void report.refetch()} />
       ) : (

@@ -6,7 +6,7 @@ import {
   EmptyState,
   ErrorState,
   type FormLanguage,
-  LoadingPlaceholder,
+  BusyIndicator,
   type PreviewCheckDto,
   type ProfileFormDto,
   type ProfileTemplateDetailDto,
@@ -202,7 +202,7 @@ export function TemplatePreview({ template }: { template: ProfileTemplateDetailD
       </div>
       <div className="col-12">
         {preview.isFetching && !preview.data ? (
-          <LoadingPlaceholder label="Building the preview" lines={6} />
+          <BusyIndicator label="Building the preview" />
         ) : preview.error ? (
           <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />
         ) : !preview.data || preview.data.sections.length === 0 ? (

@@ -1,3 +1,4 @@
+import { BusyIndicator } from '@mmf/shared';
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { isPreviewable } from './documentPreview';
@@ -54,12 +55,7 @@ export function DocumentPreviewModal({ title, contentType, src, loading, failed,
               <button type="button" className="btn-close" aria-label="Close" onClick={onClose} />
             </div>
             <div className="modal-body p-0" aria-live="polite">
-              {loading && (
-                <div className="p-4 text-center text-secondary">
-                  <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
-                  Loading the file
-                </div>
-              )}
+              {loading && <BusyIndicator label="Loading the file" />}
               {failed && (
                 <p className="p-4 mb-0 text-danger" role="alert">
                   We could not open this file. Try again, or download it.

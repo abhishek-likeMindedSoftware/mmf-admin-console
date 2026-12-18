@@ -729,6 +729,18 @@ export interface ResolveWorkItemRequest {
 }
 
 /** `GET /console/students/{id}`: the Student 360 header. */
+/**
+ * A record's newest link invitation. Accepted: the student created their account but has not yet found the record and
+ * answered the identity questions, so the record is still not linked.
+ */
+export interface StudentInvitationSummaryDto {
+  status: 'Sent' | 'Accepted' | 'Expired';
+  email: string;
+  sentAt: IsoDateTime;
+  expiresAt: IsoDateTime;
+  acceptedAt: IsoDateTime | null;
+}
+
 export interface Student360Dto {
   id: string;
   firstName: string;
@@ -756,6 +768,8 @@ export interface Student360Dto {
   };
   /** The submitted claim (Submitted, Delivered or Acknowledged) that Withdraw claim acts on; null when none. */
   submittedClaimNumber: string | null;
+  /** The newest link invitation while the record has no account; null once linked or when none was sent. */
+  invitation: StudentInvitationSummaryDto | null;
   /** Unlock, LinkToStudent, Unlink, WithdrawClaim, ResendConfirmation and ViewAsStudent. */
   actions: ActionStateDto[];
 }
@@ -768,6 +782,15 @@ export interface ConfirmationSentDto {
 /** `POST /console/students/{id}/preview-token`: a five-minute, read-only portal token for "View as student". */
 export interface PreviewTokenDto {
   token: string;
+  expiresAt: IsoDateTime;
+}
+
+/**
+ * `POST /console/students/{id}/impersonation` (Program Administrators and Operations Analysts): the portal address to open
+ * in a new tab, signed in as the student. It carries a single-use code that works until `expiresAt` (60 seconds).
+ */
+export interface ImpersonationStartDto {
+  url: string;
   expiresAt: IsoDateTime;
 }
 
@@ -858,7 +881,8 @@ export interface UpdateStudentContactRequest {
 
 // ---------- reference data (DHE_CONSOLE_PLAN.md section 8.3 "Settings and reference data") ----------
 export type Credential = 'Certificate' | 'Associate' | 'Bachelor';
-export type ChannelType = 'RestApi' | 'Sftp' | 'Crm';
+/** `Portal` is the college's own view of the console: nothing is sent, so a record is Delivered as soon as it is saved. */
+export type ChannelType = 'Portal' | 'RestApi' | 'Sftp' | 'Crm';
 
 export interface InstitutionDto {
   id: string;
@@ -877,6 +901,8 @@ export interface InstitutionDto {
   latitude: number;
   longitude: number;
   housingAvailable: boolean;
+  /** Students claiming a spot may choose more than one program (false: one program). */
+  allowMultiplePrograms: boolean;
   isParticipating: boolean;
   isActive: boolean;
   websiteUrl: string | null;
@@ -1121,6 +1147,8 @@ export interface ConsoleClaimDetailDto {
     lastAttemptAt: IsoDateTime | null;
     createdAt: IsoDateTime;
   }[];
+  /** Every program the student chose, in order (program is the first); empty when not sure yet. */
+  programs: string[];
 }
 
 // ---------- Messages (the staff inbox) ----------

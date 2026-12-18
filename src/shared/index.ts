@@ -111,7 +111,10 @@ export { type DropdownEntry, DropdownMenu, type DropdownMenuProps } from './comp
 export { EditOffcanvas, type EditOffcanvasProps } from './components/EditOffcanvas';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState';
 export { ErrorState, type ErrorStateProps } from './components/ErrorState';
-export { LoadingPlaceholder, type LoadingPlaceholderProps } from './components/LoadingPlaceholder';
+export { BusyIndicator, type BusyIndicatorProps } from './components/busy/BusyIndicator';
+export { BusyOverlay, type BusyOverlayProps } from './components/busy/BusyOverlay';
+export { BusyProvider, type BusyProviderProps } from './components/busy/BusyProvider';
+export { type BusyApi, useBusyIndicator } from './components/busy/busyContext';
 export { MoneyText, type MoneyTextProps } from './components/MoneyText';
 export { type Breadcrumb, PageHeader, type PageHeaderProps } from './components/PageHeader';
 export { SectionCard, type SectionCardProps } from './components/SectionCard';

@@ -4,7 +4,7 @@ import {
   EditOffcanvas,
   EmptyState,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   useErrorMessage,
@@ -74,7 +74,7 @@ export function ClaimFormsPage() {
 
   useEffect(() => setPanel(null), [institutionId]);
 
-  if (colleges.isLoading) return <><PageHeader title="Our Claim Questions" /><LoadingPlaceholder label="Loading colleges" lines={4} /></>;
+  if (colleges.isLoading) return <><PageHeader title="Our Claim Questions" /><BusyIndicator label="Loading colleges" /></>;
   if (colleges.error || !colleges.data) return <><PageHeader title="Our Claim Questions" /><ErrorState error={colleges.error} onRetry={() => void colleges.refetch()} /></>;
 
   const data = form.data;
@@ -104,7 +104,7 @@ export function ClaimFormsPage() {
         </div>
       )}
 
-      {form.isLoading && <LoadingPlaceholder label="Loading the form" lines={5} />}
+      {form.isLoading && <BusyIndicator label="Loading the form" />}
       {form.error && <ErrorState error={form.error} onRetry={() => void form.refetch()} />}
       {actionError && <div role="alert" className="alert alert-danger">{messageFor(actionError)}</div>}
 
@@ -155,7 +155,7 @@ export function ClaimFormsPage() {
 
           <div className="col-12">
             <SectionCard title="Who changed what" description="Every change by DHE or the college, newest first, with the before and after.">
-              {history.isLoading ? <LoadingPlaceholder label="Loading history" /> : <HistoryTable entries={history.data ?? []} />}
+              {history.isLoading ? <BusyIndicator label="Loading history" /> : <HistoryTable entries={history.data ?? []} />}
             </SectionCard>
           </div>
         </div>

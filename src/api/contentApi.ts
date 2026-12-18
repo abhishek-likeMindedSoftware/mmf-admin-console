@@ -5,6 +5,7 @@ import type {
   ContentPreviewRequest,
   ContentType,
   CreateContentRequest,
+  SeedSystemContentResultDto,
   TranslateContentRequest,
   UpdateContentRequest,
 } from '@mmf/shared';
@@ -68,6 +69,12 @@ export const contentApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { type }) => ['Content', gridTag(type)],
     }),
 
+    /** Adds the system content the database does not have yet; every content grid and code list is refetched. */
+    seedMissingContent: build.mutation<SeedSystemContentResultDto, void>({
+      query: () => ({ url: ContentRoutes.seedMissing, method: 'POST' }),
+      invalidatesTags: ['Content', 'Grid'],
+    }),
+
     /** Unsaved text rendered with Maya's data; the same text is not sent twice. */
     contentPreview: build.query<ContentPreviewDto, ContentPreviewRequest>({
       query: (body) => ({ url: ContentRoutes.preview, method: 'POST', body }),
@@ -85,5 +92,6 @@ export const {
   useNewContentVersionMutation,
   usePublishContentMutation,
   useTranslateContentMutation,
+  useSeedMissingContentMutation,
   useContentPreviewQuery,
 } = contentApi;

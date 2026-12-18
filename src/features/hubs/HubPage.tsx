@@ -1,4 +1,5 @@
 import { PageHeader, SectionCard } from '@mmf/shared';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/app/paths';
 import { useCan } from '@/auth/useCan';
@@ -8,10 +9,12 @@ export interface HubPageProps {
   title: string;
   subtitle: string;
   sections: readonly HubSection[];
+  /** Buttons in the page header, such as Seed missing content. */
+  actions?: ReactNode;
 }
 
 /** A landing page that links to a group of pages, showing only the sections and links the role can open. */
-export function HubPage({ title, subtitle, sections }: HubPageProps) {
+export function HubPage({ title, subtitle, sections, actions }: HubPageProps) {
   const allowed = useCan();
   const visible = sections
     .map((section) => ({ ...section, links: section.links.filter((link) => allowed(link.permission)) }))
@@ -24,6 +27,7 @@ export function HubPage({ title, subtitle, sections }: HubPageProps) {
         title={title}
         subtitle={subtitle}
         breadcrumbs={[{ label: 'Home', to: paths.overview }, { label: title }]}
+        actions={actions}
       />
       <div className="row g-4">
         {visible.map((section) => (

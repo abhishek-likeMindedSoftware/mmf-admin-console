@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, LoadingPlaceholder, SectionCard, SelectField } from '@mmf/shared';
+import { EmptyState, ErrorState, BusyIndicator, SectionCard, SelectField } from '@mmf/shared';
 import { useState } from 'react';
 import { useDocumentMergeFieldsQuery } from '@/api/documentTemplatesApi';
 import { TEMPLATE_CODES, templateCodeLabel } from './documentTemplateRules';
@@ -41,7 +41,7 @@ export function MergeFieldsPanel() {
         {announcement}
       </p>
       {mergeFields.isLoading ? (
-        <LoadingPlaceholder label="Loading placeholders" lines={6} />
+        <BusyIndicator label="Loading placeholders" />
       ) : mergeFields.error ? (
         <ErrorState error={mergeFields.error} onRetry={() => void mergeFields.refetch()} />
       ) : fields.length === 0 ? (

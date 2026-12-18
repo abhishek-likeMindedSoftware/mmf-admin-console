@@ -4,7 +4,7 @@ import {
   ErrorState,
   FormAlert,
   formatNumber,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   StatusBadge,
@@ -32,7 +32,7 @@ export function DataSourcePage() {
   const source = useDataSourceQuery(id);
 
   if (tab !== undefined && !isTab(tab)) return <Navigate to={paths.dataSource(id)} replace />;
-  if (source.isLoading) return <LoadingPlaceholder label="Loading the data source" lines={8} />;
+  if (source.isLoading) return <BusyIndicator label="Loading the data source" />;
   if (source.error || !source.data) return <ErrorState error={source.error} onRetry={() => void source.refetch()} />;
   return <DataSource source={source.data} tab={tab ?? 'runs'} />;
 }

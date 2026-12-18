@@ -1,11 +1,12 @@
-import type { DeliveryRowDto } from '@mmf/shared';
+import type { ChannelType, DeliveryRowDto } from '@mmf/shared';
 
-/** Channel types (`ChannelType`) in plain words. */
+/** Channel types (`ChannelType`) in plain words, in the order the channel form offers them. */
 export const CHANNEL_LABELS: Record<string, string> = {
+  Portal: 'Institution portal',
   RestApi: 'REST API',
   Sftp: 'Secure file transfer',
   Crm: 'CRM',
-};
+} satisfies Record<ChannelType, string>;
 
 export const HOUSING_LABELS: Record<string, string> = { OnCampus: 'On campus', Commute: 'Commuting', Undecided: 'Not sure yet' };
 

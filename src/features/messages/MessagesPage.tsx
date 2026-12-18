@@ -6,7 +6,7 @@ import {
   EmptyState,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   tokenStore,
@@ -57,7 +57,7 @@ export function MessagesPage() {
         breadcrumbs={[{ label: 'Home', to: paths.overview }, { label: 'Messages' }]}
       />
       {threads.isLoading ? (
-        <LoadingPlaceholder label="Loading the messages" lines={6} />
+        <BusyIndicator label="Loading the messages" />
       ) : threads.error || !threads.data ? (
         <ErrorState error={threads.error} onRetry={() => void threads.refetch()} />
       ) : (
@@ -157,7 +157,7 @@ function ThreadList({ threads, selected }: { threads: ConsoleThreadRowDto[]; sel
 
 function Conversation({ id }: { id: string }) {
   const thread = useThreadQuery(id);
-  if (thread.isLoading) return <LoadingPlaceholder label="Loading the conversation" lines={5} />;
+  if (thread.isLoading) return <BusyIndicator label="Loading the conversation" />;
   if (thread.error || !thread.data) return <ErrorState error={thread.error} onRetry={() => void thread.refetch()} />;
   return <Open key={thread.data.id} thread={thread.data} />;
 }

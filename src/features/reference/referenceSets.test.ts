@@ -143,4 +143,11 @@ describe('reference sets', () => {
     expect(channelsConfig.check?.(form)?.field).toBe('endpointUrl');
     expect(channelsConfig.check?.({ ...form, endpointUrl: 'sftp://example.org/in' })).toBeNull();
   });
+
+  it('starts a new channel on the institution portal, which needs no address', () => {
+    const form = channelsConfig.toForm(null);
+    expect(form.channelType).toBe('Portal');
+    expect(channelsConfig.check?.({ ...form, endpointUrl: '' })).toBeNull();
+    expect(channelsConfig.check?.({ ...form, channelType: 'RestApi', endpointUrl: '' })?.field).toBe('endpointUrl');
+  });
 });

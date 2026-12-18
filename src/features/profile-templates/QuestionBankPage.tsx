@@ -1,7 +1,7 @@
 import {
   EmptyState,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type ProfileQuestionAdminDto,
   SectionCard,
@@ -73,7 +73,7 @@ export function QuestionBankPage() {
             }
           >
             {questions.isLoading ? (
-              <LoadingPlaceholder label="Loading questions" lines={6} />
+              <BusyIndicator label="Loading questions" />
             ) : questions.error ? (
               <ErrorState error={questions.error} onRetry={() => void questions.refetch()} />
             ) : rows.length === 0 ? (

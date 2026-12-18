@@ -101,3 +101,12 @@ export interface ContentPreviewDto {
   subject: string | null;
   html: string;
 }
+
+/** What Seed missing content added (`POST /console/system-content/seed`, Super Administrators). */
+export interface SeedSystemContentResultDto {
+  seededAt: IsoDateTime;
+  /** Rows added in all; 0 when nothing was missing. */
+  added: number;
+  /** One line for each kind that got rows, such as "Email templates: 2 added." */
+  changes: string[];
+}

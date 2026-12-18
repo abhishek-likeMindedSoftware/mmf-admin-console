@@ -2,7 +2,7 @@ import {
   DateText,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   PriorityBadge,
   SectionCard,
@@ -32,7 +32,7 @@ export function WorkItemPage() {
   const { id = '' } = useParams();
   const item = useWorkItemQuery(id);
 
-  if (item.isLoading) return <LoadingPlaceholder label="Loading the work item" lines={8} />;
+  if (item.isLoading) return <BusyIndicator label="Loading the work item" />;
   if (item.error || !item.data) return <ErrorState error={item.error} onRetry={() => void item.refetch()} />;
   return <WorkItem item={item.data} />;
 }

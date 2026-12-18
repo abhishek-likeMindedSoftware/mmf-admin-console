@@ -2,7 +2,7 @@ import {
   DateText,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type ProfileSectionAdminDto,
   type ProfileTemplateDetailDto,
@@ -59,7 +59,7 @@ export function TemplateBuilderPage() {
   const template = useProfileTemplateQuery(id);
 
   if (tab !== undefined && !isTab(tab)) return <Navigate to={paths.profileTemplate(id)} replace />;
-  if (template.isLoading) return <LoadingPlaceholder label="Loading the template" lines={8} />;
+  if (template.isLoading) return <BusyIndicator label="Loading the template" />;
   if (template.error || !template.data) {
     return <ErrorState error={template.error} onRetry={() => void template.refetch()} />;
   }
@@ -229,7 +229,7 @@ function Builder({ template, tab }: { template: ProfileTemplateDetailDto; tab: T
           }
         >
           {problems.isFetching ? (
-            <LoadingPlaceholder label="Checking the template" lines={2} />
+            <BusyIndicator label="Checking the template" />
           ) : problems.data && problems.data.length > 0 ? (
             <div className="alert alert-danger">
               <p className="fw-semibold mb-2">Fix these before publishing:</p>

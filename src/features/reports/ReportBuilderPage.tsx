@@ -7,7 +7,7 @@ import {
   ErrorState,
   formatDateTime,
   formatNumber,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type ReportAggregate,
   type ReportBuilderQuery,
@@ -65,7 +65,7 @@ export function ReportBuilderPage() {
   return loading ? (
     <>
       <PageHeader title="Report Builder" />
-      <LoadingPlaceholder label="Loading the report builder" lines={8} />
+      <BusyIndicator label="Loading the report builder" />
     </>
   ) : failure || !first ? (
     <>

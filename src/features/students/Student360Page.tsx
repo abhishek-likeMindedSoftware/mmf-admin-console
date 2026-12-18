@@ -6,10 +6,11 @@ import {
   DynamicForm,
   EmptyState,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   type Student360Dto,
+  type StudentInvitationSummaryDto,
   type StudentProfileTabDto,
   StatusBadge,
   formatDate,
@@ -30,6 +31,7 @@ import {
   useStudentProfileQuery,
 } from '@/api/studentsApi';
 import {
+  useImpersonateMutation,
   usePreviewTokenMutation,
   useResendConfirmationMutation,
   useStudent360Query,
@@ -52,7 +54,7 @@ import { LinkOffcanvas } from '@/features/work-queue/LinkOffcanvas';
 import { EditContactOffcanvas } from './EditContactOffcanvas';
 import { findAction } from '@/features/work-queue/workQueue';
 import { CorrectionsTab, DocumentsTab, MessagesTab, NotificationLogTab, TasksDocumentsTab } from './StudentRecordTabs';
-import { STUDENT_TABS, isStudentTab, pageCount, portalPreviewUrl, studentHeading } from './student360';
+import { STUDENT_TABS, isStudentTab, openPendingTab, pageCount, portalPreviewUrl, studentHeading } from './student360';
 import { WithdrawClaimOffcanvas } from './WithdrawClaimOffcanvas';
 
 type Panel = 'contact' | 'unlock' | 'link' | 'unlink' | 'withdraw' | 'resend' | 'preview' | 'document' | 'delete';
@@ -84,7 +86,7 @@ export function Student360Page() {
   const student = useStudent360Query(id);
 
   if (tab !== undefined && !isStudentTab(tab)) return <Navigate to={paths.student(id)} replace />;
-  if (student.isLoading) return <LoadingPlaceholder label="Loading the student" lines={8} />;
+  if (student.isLoading) return <BusyIndicator label="Loading the student" />;
   if (student.error || !student.data) return <ErrorState error={student.error} onRetry={() => void student.refetch()} />;
   return <Student360 student={student.data} tab={tab ?? 'profile'} />;
 }
@@ -102,6 +104,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
   const [resend, resent] = useResendConfirmationMutation();
   const [invite, invited] = useSendInvitationsMutation();
   const [createPreview, preview] = usePreviewTokenMutation();
+  const [impersonate, impersonation] = useImpersonateMutation();
   const toast = useToast();
   const close = () => {
     setPanel(null);
@@ -115,6 +118,24 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
     lastName: student.lastName,
     firstName: student.firstName,
     sasidLast4: student.sasidLast4,
+  };
+
+  // The tab is opened in the click itself, so the browser does not block it, and goes to the portal once the API answers.
+  const startImpersonation = () => {
+    if (impersonation.isLoading) return;
+    const tab = openPendingTab('Opening the student portal…');
+    if (!tab) {
+      toast.error('Your browser blocked the new tab. Allow pop-ups for the console, then select Impersonate again.');
+      return;
+    }
+    void impersonate(student.id).then((response) => {
+      if ('error' in response) {
+        tab.close();
+        toast.error(messageFor(response.error));
+      } else {
+        tab.location.replace(response.data.url);
+      }
+    });
   };
 
   const button = (actionName: string, label: string, onClick: () => void, extraBlock?: string) => {
@@ -188,7 +209,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
                 Request a document
               </button>
             )}
-            {can('students.editContact') && student.linkStatus === 'NotLinked' && (
+            {can('students.editContact') && student.linkStatus === 'NotLinked' && student.invitation?.status !== 'Accepted' && (
               <button
                 type="button"
                 className="btn btn-outline-primary"
@@ -215,6 +236,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
             {button('WithdrawClaim', 'Withdraw claim', () => setPanel('withdraw'))}
             {button('ResendConfirmation', 'Resend confirmation email', () => setPanel('resend'))}
             {button('ViewAsStudent', 'View as student', () => setPanel('preview'))}
+            {button('Impersonate', 'Impersonate', startImpersonation)}
             {can('students.manage') && (
               <DeleteButton
                 state={findAction(student.actions, 'Delete')}
@@ -278,7 +300,7 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
           description="Every attempt to find and confirm this record, newest first. Answers to identity questions are never stored."
         >
           {linking.isLoading ? (
-            <LoadingPlaceholder label="Loading the sign-in attempts" lines={4} />
+            <BusyIndicator label="Loading the sign-in attempts" />
           ) : linking.error || !linking.data ? (
             <ErrorState error={linking.error} onRetry={() => void linking.refetch()} />
           ) : (
@@ -297,6 +319,14 @@ function Student360({ student, tab }: { student: Student360Dto; tab: StudentTab 
                     </span>
                   )}
                 </dd>
+                {student.invitation && (
+                  <>
+                    <dt className="col-sm-3">Link invitation</dt>
+                    <dd className="col-sm-9">
+                      <InvitationState invitation={student.invitation} />
+                    </dd>
+                  </>
+                )}
                 <dt className="col-sm-3">Failed question sets</dt>
                 <dd className="col-sm-9">{linking.data.failedSetCount}</dd>
               </dl>
@@ -432,6 +462,34 @@ function DeleteButton({ state, onClick }: { state: ActionStateDto | undefined; o
   );
 }
 
+/** Where the record's link invitation stands. An accepted one made the account; the student still has to verify the record. */
+function InvitationState({ invitation }: { invitation: StudentInvitationSummaryDto }) {
+  if (invitation.status === 'Accepted' && invitation.acceptedAt) {
+    return (
+      <>
+        Account created <DateText value={invitation.acceptedAt} format="date" /> with {invitation.email}
+        <span className="d-block text-secondary">
+          Not linked yet: the student still has to find the record and answer the identity questions.
+        </span>
+      </>
+    );
+  }
+  return (
+    <>
+      Sent <DateText value={invitation.sentAt} format="date" /> to {invitation.email}
+      <span className="d-block text-secondary">
+        {invitation.status === 'Expired' ? (
+          'Expired. Send a new invitation.'
+        ) : (
+          <>
+            Not accepted yet. Expires <DateText value={invitation.expiresAt} format="date" />.
+          </>
+        )}
+      </span>
+    </>
+  );
+}
+
 interface ProfileQueryState {
   isLoading: boolean;
   error?: unknown;
@@ -440,7 +498,7 @@ interface ProfileQueryState {
 }
 
 function ProfileTab({ student, profile }: { student: Student360Dto; profile: ProfileQueryState }) {
-  if (profile.isLoading) return <LoadingPlaceholder label="Loading the profile" lines={8} />;
+  if (profile.isLoading) return <BusyIndicator label="Loading the profile" />;
   if (profile.error || !profile.data) return <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />;
   const data: StudentProfileTabDto = profile.data;
   const { contact } = data;
@@ -493,7 +551,7 @@ function ProfileTab({ student, profile }: { student: Student360Dto; profile: Pro
 
 function ClaimsTab({ studentId }: { studentId: string }) {
   const claims = useStudentClaimsQuery(studentId);
-  if (claims.isLoading) return <LoadingPlaceholder label="Loading the claims" lines={4} />;
+  if (claims.isLoading) return <BusyIndicator label="Loading the claims" />;
   if (claims.error || !claims.data) return <ErrorState error={claims.error} onRetry={() => void claims.refetch()} />;
   return (
     <SectionCard title="Claims" description="Every claim this student started, newest first.">
@@ -553,7 +611,7 @@ function ClaimsTable({ claims }: { claims: ConsoleClaimRowDto[] }) {
 
 function GuardiansTab({ studentId }: { studentId: string }) {
   const guardians = useStudentGuardiansQuery(studentId);
-  if (guardians.isLoading) return <LoadingPlaceholder label="Loading the guardians" lines={4} />;
+  if (guardians.isLoading) return <BusyIndicator label="Loading the guardians" />;
   if (guardians.error || !guardians.data) return <ErrorState error={guardians.error} onRetry={() => void guardians.refetch()} />;
   return (
     <SectionCard title="Guardians" description="Who the student invited to follow along, and what each can see.">
@@ -633,7 +691,7 @@ function HistoryTab({ studentId }: { studentId: string }) {
       description="Every change to this student's record, offers, claims, guardians and profile answers. Newest first."
     >
       {history.isLoading ? (
-        <LoadingPlaceholder label="Loading the history" lines={6} />
+        <BusyIndicator label="Loading the history" />
       ) : history.error || !history.data ? (
         <ErrorState error={history.error} onRetry={() => void history.refetch()} />
       ) : (

@@ -103,3 +103,16 @@ export const toWithdrawRequest = (values: WithdrawClaimForm): WithdrawOnBehalfRe
 
 /** Where "View as student" opens: the portal's preview page, which keeps the token in memory only. */
 export const portalPreviewUrl = (portalUrl: string, token: string) => `${portalUrl}/preview?token=${encodeURIComponent(token)}`;
+
+/**
+ * Opens an empty tab during a click (a tab opened after an `await` is blocked as a pop-up) and cuts its link back to
+ * the console. The caller sends it on with `tab.location.replace(url)`, or closes it. Null when the browser blocked it.
+ */
+export function openPendingTab(message: string): Window | null {
+  const tab = window.open('', '_blank');
+  if (!tab) return null;
+  tab.opener = null;
+  tab.document.title = message;
+  tab.document.body.textContent = message;
+  return tab;
+}

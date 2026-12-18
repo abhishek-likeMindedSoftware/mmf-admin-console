@@ -68,7 +68,7 @@ export const WorkQueueRoutes = {
   student: (id: string) => `/console/students/${encodeURIComponent(id)}`,
   studentAction: (
     id: string,
-    action: 'linking' | 'unlock' | 'link' | 'unlink' | 'resend-confirmation' | 'preview-token',
+    action: 'linking' | 'unlock' | 'link' | 'unlink' | 'resend-confirmation' | 'preview-token' | 'impersonation',
   ) =>
     `/console/students/${encodeURIComponent(id)}/${action}`,
 } as const;
@@ -85,6 +85,8 @@ export const ContentRoutes = {
   itemAction: (type: string, id: string, action: 'new-version' | 'publish' | 'translate' | 'retire') =>
     `/console/content/${type}/${encodeURIComponent(id)}/${action}`,
   preview: '/console/content/preview',
+  /** POST adds the system content the database does not have yet (Super Administrators). */
+  seedMissing: '/console/system-content/seed',
 } as const;
 
 /** Configuration > Document Templates: DOCX letter templates (DHE_CONSOLE_PLAN.md section 8.3). */

@@ -8,7 +8,7 @@ import {
   DateText,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   SelectField,
@@ -74,7 +74,7 @@ export function ContentEditorPage() {
   const item = useContentItemQuery({ type: valid ? type : 'blocks', id }, { skip: !valid });
 
   if (!valid) return <Navigate to={paths.contentRules} replace />;
-  if (item.isLoading) return <LoadingPlaceholder label="Loading the content" lines={8} />;
+  if (item.isLoading) return <BusyIndicator label="Loading the content" />;
   if (item.error || !item.data) return <ErrorState error={item.error} onRetry={() => void item.refetch()} />;
   // The key resets the form when another version opens.
   return <Editor key={item.data.id} type={type} item={item.data} />;
@@ -389,9 +389,7 @@ function Editor({ type, item }: { type: ContentType; item: ContentDetailDto }) {
                     style={{ minHeight: '28rem' }}
                   />
                 </>
-              ) : preview.isFetching ? (
-                <LoadingPlaceholder label="Loading the preview" lines={4} />
-              ) : (
+              ) : preview.isFetching ? null : (
                 <p className="text-secondary mb-0">Add some text to see the preview.</p>
               )}
             </div>

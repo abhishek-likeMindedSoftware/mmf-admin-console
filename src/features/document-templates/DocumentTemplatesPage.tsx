@@ -6,7 +6,7 @@ import {
   EmptyState,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   StatusBadge,
@@ -137,7 +137,7 @@ export function DocumentTemplatesPage() {
             </p>
             <FormAlert message={fileError ? messageFor(fileError) : undefined} />
             {templates.isLoading ? (
-              <LoadingPlaceholder label="Loading document templates" lines={6} />
+              <BusyIndicator label="Loading document templates" />
             ) : templates.error ? (
               <ErrorState error={templates.error} onRetry={() => void templates.refetch()} />
             ) : !templates.data || templates.data.length === 0 ? (

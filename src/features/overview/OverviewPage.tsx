@@ -3,7 +3,7 @@ import {
   ErrorState,
   formatDate,
   formatNumber,
-  LoadingPlaceholder,
+  BusyIndicator,
   type OverviewActionDto,
   type OverviewDto,
   PageHeader,
@@ -65,7 +65,7 @@ export function OverviewPage() {
         }
       />
       {overview.isLoading ? (
-        <LoadingPlaceholder label="Loading the overview" lines={8} />
+        <BusyIndicator label="Loading the overview" />
       ) : overview.error || !data ? (
         <ErrorState error={overview.error} title="We could not load the overview" onRetry={() => void overview.refetch()} />
       ) : (

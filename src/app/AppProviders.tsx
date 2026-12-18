@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense } from 'react';
 import { Provider } from 'react-redux';
 import { consoleErrorMessages } from '@/api/errorMessages';
 import { APP_NAME } from '@/config/env';
+import { ApiBusyProvider } from './ApiBusyProvider';
 import { SessionGate } from './SessionGate';
 import type { AppStore } from './store';
 
@@ -16,7 +17,9 @@ export function AppProviders({ store, children }: { store: AppStore; children: R
       <ErrorMessagesProvider messages={consoleErrorMessages}>
         <DocumentTitleProvider appName={APP_NAME}>
           <ToastProvider>
-            <SessionGate>{children}</SessionGate>
+            <ApiBusyProvider>
+              <SessionGate>{children}</SessionGate>
+            </ApiBusyProvider>
           </ToastProvider>
           {DevPanel && (
             <Suspense fallback={null}>

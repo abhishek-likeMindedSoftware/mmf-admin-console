@@ -1,4 +1,4 @@
-import { ErrorState, LoadingPlaceholder, type ProfileTemplateDetailDto, SectionCard } from '@mmf/shared';
+import { ErrorState, BusyIndicator, type ProfileTemplateDetailDto, SectionCard } from '@mmf/shared';
 import { useProfileTemplateHistoryQuery } from '@/api/profileTemplatesApi';
 import { AuditTable } from '@/components/AuditTable';
 
@@ -16,7 +16,7 @@ export function HistoryTab({ template }: { template: ProfileTemplateDetailDto })
       description="Changes to every version of this template, and to the sections and questions it uses. Newest first."
     >
       {history.isLoading ? (
-        <LoadingPlaceholder label="Loading the history" lines={5} />
+        <BusyIndicator label="Loading the history" />
       ) : history.error || !history.data ? (
         <ErrorState error={history.error} onRetry={() => void history.refetch()} />
       ) : (

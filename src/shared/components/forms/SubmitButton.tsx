@@ -23,14 +23,7 @@ export function SubmitButton({
 }: SubmitButtonProps) {
   return (
     <button type="submit" form={form} className={className} disabled={pending || disabled} aria-busy={pending}>
-      {pending ? (
-        <>
-          <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
-          {pendingLabel}
-        </>
-      ) : (
-        children
-      )}
+      {pending ? pendingLabel : children}
     </button>
   );
 }

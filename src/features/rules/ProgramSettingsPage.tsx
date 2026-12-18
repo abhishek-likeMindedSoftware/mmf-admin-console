@@ -6,7 +6,7 @@ import {
   DateText,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type ProgramSettingKey,
   type ProgramSettingsDto,
@@ -68,7 +68,7 @@ export function ProgramSettingsPage() {
       />
       <FormAlert tone="success" message={savedNotice ? 'Program settings saved.' : undefined} />
       {settings.isLoading ? (
-        <LoadingPlaceholder label="Loading program settings" lines={8} />
+        <BusyIndicator label="Loading program settings" />
       ) : !data ? (
         <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
       ) : (

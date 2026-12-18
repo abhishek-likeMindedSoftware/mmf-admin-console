@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, formatDateTime, LoadingPlaceholder, PageHeader, SectionCard } from '@mmf/shared';
+import { EmptyState, ErrorState, formatDateTime, BusyIndicator, PageHeader, SectionCard } from '@mmf/shared';
 import { Link } from 'react-router';
 import { useReportsQuery } from '@/api/reportsApi';
 import { paths } from '@/app/paths';
@@ -27,7 +27,7 @@ export function ReportsPage() {
         }
       />
       {reports.isLoading ? (
-        <LoadingPlaceholder label="Loading the reports" lines={6} />
+        <BusyIndicator label="Loading the reports" />
       ) : reports.error ? (
         <ErrorState error={reports.error} title="We could not load the reports" onRetry={() => void reports.refetch()} />
       ) : standard.length === 0 ? (

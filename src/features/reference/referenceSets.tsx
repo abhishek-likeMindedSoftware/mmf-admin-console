@@ -24,6 +24,7 @@ import type { ReferenceApiSet } from '@/api/referenceApi';
 import { type ReferenceSet, paths } from '@/app/paths';
 import { type GridColumn, emptyGridState, toSearchParams } from '@/components/grid';
 import { EMAIL_MAX, PHONE_MAX, PHONE_PATTERN } from '@/features/auth/schemas';
+import { CHANNEL_LABELS, channelLabel } from '@/features/deliveries/deliveryLabels';
 import { ImportInstitutionsOffcanvas } from './ImportInstitutionsOffcanvas';
 
 // The Reference Data screens (DHE_CONSOLE_PLAN.md sections 8.3 and 11, C8): one config per set drives the grid and the
@@ -123,11 +124,9 @@ const SEGMENTS = [
 ] as const;
 const REGIONS = ['Western', 'Central', 'Northeast', 'MetroBoston', 'Southeast'].map((value) => ({ value, label: humanize(value) }));
 const CREDENTIALS = ['Certificate', 'Associate', 'Bachelor'].map((value) => ({ value, label: value }));
-const CHANNEL_TYPES = [
-  { value: 'RestApi', label: 'REST API' },
-  { value: 'Sftp', label: 'SFTP' },
-  { value: 'Crm', label: 'CRM' },
-] as const;
+const CHANNEL_TYPES = Object.entries(CHANNEL_LABELS).map(([value, label]) => ({ value, label }));
+/** The college portal sends nothing anywhere, so it has no address or secret (ReferenceSets.cs, ChannelSet). */
+const PORTAL_CHANNEL = 'Portal';
 
 export const text = (value: ReferenceFormValues[string] | undefined) => (typeof value === 'string' ? value.trim() : '');
 export const optional = (value: ReferenceFormValues[string] | undefined) => text(value) || null;
@@ -278,6 +277,12 @@ export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
     { name: 'overview', label: 'Overview', kind: 'textarea', maxLength: 4000 },
     { name: 'highlights', label: 'Highlights', kind: 'textarea', maxLength: 4000 },
     { name: 'housingAvailable', label: 'Housing available', kind: 'checkbox' },
+    {
+      name: 'allowMultiplePrograms',
+      label: 'Students may choose more than one program',
+      kind: 'checkbox',
+      hint: 'Off: a student claiming a spot chooses one program. On: they can choose several.',
+    },
     { name: 'isParticipating', label: 'Taking part in direct admissions', kind: 'checkbox' },
     { name: 'isActive', label: 'Active', kind: 'checkbox' },
   ],
@@ -303,6 +308,7 @@ export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
     overview: i?.overview ?? '',
     highlights: i?.highlights ?? '',
     housingAvailable: i?.housingAvailable ?? false,
+    allowMultiplePrograms: i?.allowMultiplePrograms ?? false,
     isParticipating: i?.isParticipating ?? true,
     isActive: i?.isActive ?? true,
   }),
@@ -327,6 +333,7 @@ export const institutionsConfig: ReferenceSetConfig<InstitutionDto> = {
     overview: optional(v.overview),
     highlights: optional(v.highlights),
     housingAvailable: flag(v.housingAvailable),
+    allowMultiplePrograms: flag(v.allowMultiplePrograms),
     isParticipating: flag(v.isParticipating),
     isActive: flag(v.isActive),
   }),
@@ -645,7 +652,8 @@ export const channelsConfig: ReferenceSetConfig<ChannelDto> = {
     codeColumn('institutionCode', 'College', (c) => c.institutionCode),
     {
       ...enumColumn('channelType', 'Type', (c) => c.channelType),
-      render: (c) => CHANNEL_TYPES.find((t) => t.value === c.channelType)?.label ?? c.channelType,
+      render: (c) => channelLabel(c.channelType),
+      valueLabel: channelLabel,
     },
     textColumn('endpointUrl', 'Endpoint', (c) => c.endpointUrl, 280),
     textColumn('secretName', 'Secret name', (c) => c.secretName),
@@ -660,16 +668,15 @@ export const channelsConfig: ReferenceSetConfig<ChannelDto> = {
       name: 'endpointUrl',
       label: 'Endpoint',
       kind: 'text',
-      required: true,
       maxLength: 250,
-      hint: 'The full address: https:// for REST API and CRM, sftp:// for SFTP.',
+      hint: 'The full address: https:// for REST API and CRM, sftp:// for secure file transfer. Not needed for the institution portal.',
     },
     { name: 'secretName', label: 'Secret name', kind: 'text', maxLength: 100, pattern: SECRET_NAME, hint: 'The name in the key vault, never the secret.' },
     { name: 'isActive', label: 'Active', kind: 'checkbox' },
   ],
   toForm: (c) => ({
     institutionCode: c?.institutionCode ?? '',
-    channelType: c?.channelType ?? '',
+    channelType: c?.channelType ?? PORTAL_CHANNEL,
     payloadVersion: c?.payloadVersion ?? '1.0',
     endpointUrl: c?.endpointUrl ?? '',
     secretName: c?.secretName ?? '',
@@ -684,11 +691,9 @@ export const channelsConfig: ReferenceSetConfig<ChannelDto> = {
     isActive: flag(v.isActive),
   }),
   check: (v) => {
-    const endpoint = text(v.endpointUrl);
+    if (v.channelType === PORTAL_CHANNEL) return null;
     const scheme = v.channelType === 'Sftp' ? 'sftp://' : 'https://';
-    return endpoint && !endpoint.toLowerCase().startsWith(scheme)
-      ? { field: 'endpointUrl', message: `Enter the full ${scheme} address.` }
-      : null;
+    return text(v.endpointUrl).toLowerCase().startsWith(scheme) ? null : { field: 'endpointUrl', message: `Enter the full ${scheme} address.` };
   },
   name: (c) => `${c.institutionCode} channel`,
 };

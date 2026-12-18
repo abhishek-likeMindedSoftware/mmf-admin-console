@@ -4,7 +4,7 @@ import {
   type ContentDetailDto,
   EditOffcanvas,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   SelectField,
   SubmitButton,
   TextAreaField,
@@ -118,7 +118,7 @@ export function NewEmailTemplateOffcanvas({ onDone, onClose }: NewEmailTemplateO
       </p>
       <FormAlert message={codes.error ? messageFor(codes.error) : created.error ? messageFor(created.error) : undefined} />
       {loading ? (
-        <LoadingPlaceholder label="Loading email templates" lines={4} />
+        <BusyIndicator label="Loading email templates" />
       ) : nothingLeft ? (
         <p className="alert alert-info mb-0">Every system email already exists in every language.</p>
       ) : (

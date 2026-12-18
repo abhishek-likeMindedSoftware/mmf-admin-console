@@ -2,7 +2,7 @@ import {
   type ConsoleOfferDetailDto,
   DateText,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   MoneyText,
   PageHeader,
   SectionCard,
@@ -25,7 +25,7 @@ export function OfferPage() {
   const { id = '' } = useParams();
   const offer = useConsoleOfferQuery(id);
 
-  if (offer.isLoading) return <LoadingPlaceholder label="Loading the offer" lines={8} />;
+  if (offer.isLoading) return <BusyIndicator label="Loading the offer" />;
   if (offer.error || !offer.data) return <ErrorState error={offer.error} onRetry={() => void offer.refetch()} />;
   return <Offer offer={offer.data} />;
 }

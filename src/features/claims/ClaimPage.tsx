@@ -4,7 +4,7 @@ import {
   DateText,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   StatusBadge,
@@ -18,6 +18,9 @@ import { RequestDocumentAction, RequestSentNotice } from '@/features/document-re
 
 const HOUSING: Record<string, string> = { OnCampus: 'On campus', Commute: 'Commuting', Undecided: 'Not sure yet' };
 const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
+/** Every program chosen, comma separated; the single program on claims saved before choices were kept. */
+const programText = (claim: ConsoleClaimDetailDto): string | null =>
+  claim.programs.length > 0 ? claim.programs.join(', ') : claim.program;
 
 type Answer = ConsoleClaimDetailDto['profileAnswers'][number];
 type TabKey = 'overview' | 'profile' | 'college' | 'activity';
@@ -77,7 +80,7 @@ function initials(first: string, last: string) {
 export function ClaimPage() {
   const { id = '' } = useParams();
   const claim = useConsoleClaimQuery(id);
-  if (claim.isLoading) return <LoadingPlaceholder label="Loading the claim" lines={8} />;
+  if (claim.isLoading) return <BusyIndicator label="Loading the claim" />;
   if (claim.error || !claim.data) return <ErrorState error={claim.error} onRetry={() => void claim.refetch()} />;
   return <Claim claim={claim.data} />;
 }
@@ -159,7 +162,7 @@ function Claim({ claim }: { claim: ConsoleClaimDetailDto }) {
             <div className="d-flex flex-wrap align-items-center gap-2">
               <StatusBadge status={claim.status} />
               <span className="badge text-bg-light border">{claim.institution}</span>
-              <span className="badge text-bg-light border">{claim.program ?? (claim.programUndecided ? 'Program not chosen yet' : 'No program')}</span>
+              <span className="badge text-bg-light border">{programText(claim) ?? (claim.programUndecided ? 'Program not chosen yet' : 'No program')}</span>
               {claim.housing && <span className="badge text-bg-light border">{HOUSING[claim.housing] ?? claim.housing}</span>}
               {claim.accommodationFlag && <span className="badge text-bg-warning">Needs an accommodation</span>}
               {claim.requiresGuardianConsent && <span className="badge text-bg-warning">Guardian consent needed</span>}
@@ -220,7 +223,7 @@ function Claim({ claim }: { claim: ConsoleClaimDetailDto }) {
                 <FactGrid
                   items={[
                     ['College', claim.institution],
-                    ['Program', claim.program ?? (claim.programUndecided ? 'Not sure yet' : null)],
+                    [claim.programs.length > 1 ? 'Programs' : 'Program', programText(claim) ?? (claim.programUndecided ? 'Not sure yet' : null)],
                     ['Housing', claim.housing ? (HOUSING[claim.housing] ?? claim.housing) : null],
                     ['Needs an accommodation', yesNo(claim.accommodationFlag)],
                     ['Learning community interest', yesNo(claim.llcInterest)],

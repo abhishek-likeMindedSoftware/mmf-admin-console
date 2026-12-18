@@ -4,7 +4,7 @@ import {
   DateText,
   EmptyState,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   StatusBadge,
@@ -30,7 +30,7 @@ export function DocumentRequestPage() {
   const { id = '' } = useParams();
   const request = useDocumentRequestQuery(id);
 
-  if (request.isLoading) return <LoadingPlaceholder label="Loading the request" lines={8} />;
+  if (request.isLoading) return <BusyIndicator label="Loading the request" />;
   if (request.error || !request.data) return <ErrorState error={request.error} onRetry={() => void request.refetch()} />;
   return <DocumentRequest detail={request.data} />;
 }

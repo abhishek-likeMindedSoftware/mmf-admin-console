@@ -1,4 +1,4 @@
-import { DateText, EditOffcanvas, ErrorState, LoadingPlaceholder, type OutboxItemDto, PageHeader } from '@mmf/shared';
+import { DateText, EditOffcanvas, ErrorState, BusyIndicator, type OutboxItemDto, PageHeader } from '@mmf/shared';
 import { useMemo, useState } from 'react';
 import { OUTBOX_GRID_RESOURCE, useOutboxItemQuery } from '@/api/demoApi';
 import { paths } from '@/app/paths';
@@ -113,7 +113,7 @@ function OutboxMessage({ id, onClose }: { id: string; onClose: () => void }) {
       }
     >
       {message.isLoading ? (
-        <LoadingPlaceholder label="Loading the message" lines={6} />
+        <BusyIndicator label="Loading the message" />
       ) : message.error || !item ? (
         <ErrorState error={message.error} onRetry={() => void message.refetch()} />
       ) : (

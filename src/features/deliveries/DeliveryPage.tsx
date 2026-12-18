@@ -3,7 +3,7 @@ import {
   DateText,
   type DeliveryDetailDto,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   SectionCard,
   StatusBadge,
@@ -38,7 +38,7 @@ export function DeliveryPage() {
   const delivery = useDeliveryQuery(id);
 
   if (tab !== undefined && !isTab(tab)) return <Navigate to={paths.delivery(id)} replace />;
-  if (delivery.isLoading) return <LoadingPlaceholder label="Loading the delivery" lines={8} />;
+  if (delivery.isLoading) return <BusyIndicator label="Loading the delivery" />;
   if (delivery.error || !delivery.data) return <ErrorState error={delivery.error} onRetry={() => void delivery.refetch()} />;
   return <Delivery delivery={delivery.data} tab={tab ?? 'overview'} />;
 }

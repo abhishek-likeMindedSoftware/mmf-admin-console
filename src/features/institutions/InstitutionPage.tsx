@@ -4,7 +4,7 @@ import {
   ErrorState,
   type InstitutionDetailDto,
   type InstitutionDto,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type ProgramRefDto,
   SectionCard,
@@ -26,6 +26,7 @@ import { Pager } from '@/components/Pager';
 import { DataGrid, type GridColumn } from '@/components/grid';
 import { ClaimQuestionTable } from '@/features/claim-forms/ClaimQuestionTable';
 import { claimColumns, claimHref, claimKey, claimViews } from '@/features/claims/claimColumns';
+import { channelLabel } from '@/features/deliveries/deliveryLabels';
 import { offerColumns, offerHref, offerKey } from '@/features/offer-files/offerColumns';
 import { ReferenceOffcanvas } from '@/features/reference/ReferenceOffcanvas';
 import { editColumn, institutionsConfig, programsConfig } from '@/features/reference/referenceSets';
@@ -47,7 +48,7 @@ export function InstitutionPage() {
   const detail = useInstitutionDetailQuery(id);
 
   if (tab !== undefined && !isInstitutionTab(tab)) return <Navigate to={paths.institution(id)} replace />;
-  if (detail.isLoading) return <LoadingPlaceholder label="Loading the college" lines={8} />;
+  if (detail.isLoading) return <BusyIndicator label="Loading the college" />;
   if (detail.error || !detail.data) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />;
   return <Institution detail={detail.data} tab={tab ?? 'overview'} />;
 }
@@ -209,6 +210,9 @@ function OverviewTab({ detail }: { detail: InstitutionDetailDto }) {
             <Item label="In Direct Admissions this year">{institution.isParticipating ? 'Yes' : 'No'}</Item>
             <Item label="Active">{institution.isActive ? 'Yes' : 'No'}</Item>
             <Item label="Housing">{institution.housingAvailable ? 'On-campus housing available' : 'No on-campus housing'}</Item>
+            <Item label="Program choice">
+              {institution.allowMultiplePrograms ? 'Students may choose more than one program' : 'Students choose one program'}
+            </Item>
             <Item label="Undergraduates">
               {institution.undergraduateEnrollment === null ? (
                 <NotGiven />
@@ -332,9 +336,17 @@ function ChannelDetails({ channel }: { channel: ChannelDto }) {
       <Item label="Status">
         <StatusBadge status={channel.isActive ? 'Active' : 'Inactive'} />
       </Item>
-      <Item label="Type">{humanize(channel.channelType)}</Item>
-      <Item label="Endpoint">{channel.endpointUrl ? <span className="text-break">{channel.endpointUrl}</span> : <NotGiven />}</Item>
-      <Item label="Key vault secret name">{channel.secretName ? <span className="font-monospace">{channel.secretName}</span> : <NotGiven />}</Item>
+      <Item label="Type">{channelLabel(channel.channelType)}</Item>
+      {channel.channelType === 'Portal' ? (
+        <Item label="Where records go">This college's Deliveries page in the console</Item>
+      ) : (
+        <>
+          <Item label="Endpoint">{channel.endpointUrl ? <span className="text-break">{channel.endpointUrl}</span> : <NotGiven />}</Item>
+          <Item label="Key vault secret name">
+            {channel.secretName ? <span className="font-monospace">{channel.secretName}</span> : <NotGiven />}
+          </Item>
+        </>
+      )}
       <Item label="Payload version">{channel.payloadVersion}</Item>
     </dl>
   );
@@ -391,7 +403,7 @@ function ClaimQuestionsTab({ institution }: { institution: InstitutionDto }) {
   const can = useCan();
   const form = useClaimFormQuery(institution.id);
 
-  if (form.isLoading) return <LoadingPlaceholder label="Loading the claim questions" lines={5} />;
+  if (form.isLoading) return <BusyIndicator label="Loading the claim questions" />;
   if (form.error || !form.data) return <ErrorState error={form.error} onRetry={() => void form.refetch()} />;
   const { usesStandardForm, published, draft } = form.data;
 
@@ -435,7 +447,7 @@ function HistoryTab({ institutionId }: { institutionId: string }) {
   return (
     <SectionCard title="History" description="Every change to this college, its programs and its delivery channel. Newest first.">
       {history.isLoading ? (
-        <LoadingPlaceholder label="Loading the history" lines={6} />
+        <BusyIndicator label="Loading the history" />
       ) : history.error || !history.data ? (
         <ErrorState error={history.error} onRetry={() => void history.refetch()} />
       ) : (

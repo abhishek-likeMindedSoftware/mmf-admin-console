@@ -1,7 +1,7 @@
 import {
   EmptyState,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   PageHeader,
   type ProfileSectionAdminDto,
   SectionCard,
@@ -99,7 +99,7 @@ export function SectionLibraryPage() {
         }
       />
       {sections.isLoading || questions.isLoading ? (
-        <LoadingPlaceholder label="Loading the section library" lines={6} />
+        <BusyIndicator label="Loading the section library" />
       ) : sections.error || questions.error ? (
         <ErrorState
           error={sections.error ?? questions.error}

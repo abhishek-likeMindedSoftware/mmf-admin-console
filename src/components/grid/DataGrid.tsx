@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { Link } from 'react-router';
-import { DropdownMenu, EmptyState, ErrorState, formatNumber, LoadingPlaceholder } from '@mmf/shared';
+import { DropdownMenu, EmptyState, ErrorState, formatNumber, useBusyIndicator } from '@mmf/shared';
 import { useAppSelector } from '@/app/hooks';
 import { downloadGridExport, useGridPageQuery } from '@/api/gridApi';
 import { selectSession } from '@/auth/sessionSlice';
@@ -75,6 +75,7 @@ export function DataGrid<T>({
   const userId = useAppSelector(selectSession).user?.userId ?? 'anonymous';
   const query = useMemo(() => toSearchParams(state).toString(), [state]);
   const result = useGridPageQuery({ resource, query });
+  useBusyIndicator(result.isFetching, `Loading ${label.toLowerCase()}`);
   const rows = (result.data?.items ?? []) as T[];
   const totalCount = result.data?.totalCount ?? 0;
 
@@ -293,11 +294,6 @@ export function DataGrid<T>({
       )}
 
       <div className="mmf-grid-body position-relative">
-        {result.isFetching && !result.isLoading && (
-          <div className="mmf-grid-overlay" aria-hidden="true">
-            <div className="spinner-border text-primary" />
-          </div>
-        )}
         <table className="table table-hover align-middle mb-0" aria-busy={result.isFetching}>
           <caption className="visually-hidden">{label}</caption>
           <thead>
@@ -380,13 +376,6 @@ export function DataGrid<T>({
             )}
           </thead>
           <tbody>
-            {result.isLoading && (
-              <tr>
-                <td colSpan={span}>
-                  <LoadingPlaceholder label={`Loading ${label.toLowerCase()}`} />
-                </td>
-              </tr>
-            )}
             {result.isError && (
               <tr>
                 <td colSpan={span}>

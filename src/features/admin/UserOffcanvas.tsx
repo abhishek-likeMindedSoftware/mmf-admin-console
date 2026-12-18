@@ -259,8 +259,7 @@ export function UserOffcanvas({ user, roles, institutions, canGrantSuperAdmin, o
               {...register('phoneNumber')}
             />
             {isNew && (
-              <fieldset>
-                <legend className="fs-6 fw-semibold">Password</legend>
+              <>
                 <PasswordField
                   label="Password"
                   autoComplete="new-password"
@@ -282,7 +281,7 @@ export function UserOffcanvas({ user, roles, institutions, canGrantSuperAdmin, o
                   hint="Give them this password in person or by phone, never by email."
                   {...register('mustChangePassword')}
                 />
-              </fieldset>
+              </>
             )}
             <Controller
               control={control}

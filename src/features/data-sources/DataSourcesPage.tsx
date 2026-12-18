@@ -1,4 +1,4 @@
-import { DateText, ErrorState, LoadingPlaceholder, PageHeader, SectionCard, StatusBadge } from '@mmf/shared';
+import { DateText, ErrorState, BusyIndicator, PageHeader, SectionCard, StatusBadge } from '@mmf/shared';
 import { Link } from 'react-router';
 import { useDataSourcesQuery } from '@/api/dataSourcesApi';
 import { paths } from '@/app/paths';
@@ -18,7 +18,7 @@ export function DataSourcesPage() {
         breadcrumbs={[{ label: 'Home', to: paths.overview }, { label: TITLE }]}
       />
       {sources.isLoading ? (
-        <LoadingPlaceholder label="Loading the data sources" lines={4} />
+        <BusyIndicator label="Loading the data sources" />
       ) : !sources.data ? (
         <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />
       ) : (

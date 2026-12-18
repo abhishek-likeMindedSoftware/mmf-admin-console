@@ -32,13 +32,6 @@ $link-decoration: underline;
   font-weight: 600;
 }
 
-.mmf-placeholder-line {
-  display: block;
-  height: 1rem;
-  margin-bottom: 0.5rem;
-  border-radius: $border-radius;
-}
-
 // Tap and click targets.
 .mmf-icon-button {
   min-width: 44px;
@@ -127,4 +120,52 @@ $link-decoration: underline;
 .mmf-address-option {
   min-height: 44px;
   cursor: pointer;
+}
+
+// BusyOverlay: a light backdrop over the whole app while it waits on the API. Above offcanvases and modals (1045 to
+// 1055), below toasts (1090), so a save's result is still readable as the overlay leaves.
+.mmf-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  display: grid;
+  place-items: center;
+  background: rgb(245 247 250 / 78%);
+  backdrop-filter: blur(2px);
+  cursor: progress;
+  animation: mmf-busy-in 0.15s ease-out;
+}
+
+.mmf-busy-content {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.mmf-busy-ring {
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgba($primary, 0.15);
+  border-top-color: $primary;
+  border-radius: 50%;
+  animation: mmf-busy-spin 0.9s linear infinite;
+}
+
+@keyframes mmf-busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mmf-busy-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// The spinner is the only sign of progress, so it keeps turning (slowly) when the user asks for less motion.
+@media (prefers-reduced-motion: reduce) {
+  .mmf-busy-ring {
+    animation-duration: 1.6s !important;
+  }
 }

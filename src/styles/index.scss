@@ -713,16 +713,6 @@ $mmf-muted: #5b6770;
   }
 }
 
-.mmf-grid-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(255 255 255 / 60%);
-}
-
 .mmf-grid-search {
   position: relative;
   min-width: 14rem;

@@ -1,6 +1,7 @@
 import type {
   AssignWorkItemsRequest,
   ConfirmationSentDto,
+  ImpersonationStartDto,
   LinkStudentRequest,
   PreviewTokenDto,
   ReasonRequest,
@@ -81,6 +82,12 @@ export const workQueueApi = baseApi.injectEndpoints({
       query: (id) => ({ url: WorkQueueRoutes.studentAction(id, 'preview-token'), method: 'POST' }),
       invalidatesTags: ['Students'],
     }),
+
+    /** "Impersonate": the portal address that signs in as the student; the History tab gains the audit row. */
+    impersonate: build.mutation<ImpersonationStartDto, string>({
+      query: (id) => ({ url: WorkQueueRoutes.studentAction(id, 'impersonation'), method: 'POST' }),
+      invalidatesTags: ['Students'],
+    }),
   }),
 });
 
@@ -94,6 +101,7 @@ export const {
   useUnlockStudentMutation,
   useResendConfirmationMutation,
   usePreviewTokenMutation,
+  useImpersonateMutation,
   useLinkStudentMutation,
   useUnlinkStudentMutation,
 } = workQueueApi;

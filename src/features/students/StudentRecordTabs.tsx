@@ -7,7 +7,7 @@ import {
   EditOffcanvas,
   EmptyState,
   ErrorState,
-  LoadingPlaceholder,
+  BusyIndicator,
   SectionCard,
   type StudentDocumentDto,
   StatusBadge,
@@ -36,7 +36,7 @@ import { pageCount } from './student360';
 
 export function TasksDocumentsTab({ studentId }: { studentId: string }) {
   const tab = useStudentTasksDocumentsQuery(studentId);
-  if (tab.isLoading) return <LoadingPlaceholder label="Loading the tasks and documents" lines={6} />;
+  if (tab.isLoading) return <BusyIndicator label="Loading the tasks and documents" />;
   if (tab.error || !tab.data) return <ErrorState error={tab.error} onRetry={() => void tab.refetch()} />;
   const { tasks, requests } = tab.data;
   return (
@@ -74,7 +74,7 @@ export function TasksDocumentsTab({ studentId }: { studentId: string }) {
 /** The Documents tab: every file on the student's record, with View (pop-up frame) and Download. */
 export function DocumentsTab({ studentId }: { studentId: string }) {
   const tab = useStudentTasksDocumentsQuery(studentId);
-  if (tab.isLoading) return <LoadingPlaceholder label="Loading the documents" lines={5} />;
+  if (tab.isLoading) return <BusyIndicator label="Loading the documents" />;
   if (tab.error || !tab.data) return <ErrorState error={tab.error} onRetry={() => void tab.refetch()} />;
   const { documents } = tab.data;
   return (
@@ -202,7 +202,7 @@ function DocumentsTable({ documents }: { documents: StudentDocumentDto[] }) {
 
 export function MessagesTab({ studentId }: { studentId: string }) {
   const threads = useStudentMessagesQuery(studentId);
-  if (threads.isLoading) return <LoadingPlaceholder label="Loading the messages" lines={4} />;
+  if (threads.isLoading) return <BusyIndicator label="Loading the messages" />;
   if (threads.error || !threads.data) return <ErrorState error={threads.error} onRetry={() => void threads.refetch()} />;
   return (
     <SectionCard title="Messages" description="Conversations with this student, latest activity first.">
@@ -262,7 +262,7 @@ export function NotificationLogTab({ studentId }: { studentId: string }) {
       description="Emails sent about this student, such as link invitations and claim confirmations. Newest first."
     >
       {log.isLoading ? (
-        <LoadingPlaceholder label="Loading the notification log" lines={4} />
+        <BusyIndicator label="Loading the notification log" />
       ) : log.error || !log.data ? (
         <ErrorState error={log.error} onRetry={() => void log.refetch()} />
       ) : log.data.items.length === 0 ? (
@@ -337,7 +337,7 @@ function NotificationLogDetail({ studentId, logId, onClose }: { studentId: strin
       }
     >
       {entry.isLoading ? (
-        <LoadingPlaceholder label="Loading the email" lines={6} />
+        <BusyIndicator label="Loading the email" />
       ) : entry.error || !item ? (
         <ErrorState error={entry.error} onRetry={() => void entry.refetch()} />
       ) : (
@@ -415,7 +415,7 @@ function NotificationLogDetail({ studentId, logId, onClose }: { studentId: strin
 export function CorrectionsTab({ studentId }: { studentId: string }) {
   const corrections = useStudentCorrectionsQuery(studentId);
   const [reviewing, setReviewing] = useState<CorrectionDto | null>(null);
-  if (corrections.isLoading) return <LoadingPlaceholder label="Loading the corrections" lines={4} />;
+  if (corrections.isLoading) return <BusyIndicator label="Loading the corrections" />;
   if (corrections.error || !corrections.data) {
     return <ErrorState error={corrections.error} onRetry={() => void corrections.refetch()} />;
   }

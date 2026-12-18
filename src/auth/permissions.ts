@@ -21,6 +21,7 @@ export const permissionCatalog = [
       { key: 'students.link', label: 'Link students to their records' },
       { key: 'students.unlink', label: 'Unlink students' },
       { key: 'students.preview', label: 'View the portal as a student' },
+      { key: 'students.impersonate', label: 'Sign in to the portal as a student' },
       { key: 'claims.withdrawOnBehalf', label: 'Withdraw a claim for a student' },
       { key: 'offers.withdraw', label: 'Withdraw offers' },
       { key: 'students.manage', label: 'Add and delete students' },
@@ -60,6 +61,7 @@ export const permissionCatalog = [
       { key: 'users.manage', label: 'Add and edit users' },
       { key: 'roles.manage', label: 'Add and edit roles' },
       { key: 'audit.view', label: 'See the audit log' },
+      { key: 'system.seed', label: 'Seed missing system content' },
     ],
   },
   {

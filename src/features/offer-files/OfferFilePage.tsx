@@ -3,7 +3,7 @@ import {
   EditOffcanvas,
   ErrorState,
   FormAlert,
-  LoadingPlaceholder,
+  BusyIndicator,
   type OfferFileDetailDto,
   type OfferFileRecordDto,
   PageHeader,
@@ -54,7 +54,7 @@ export function OfferFilePage() {
   const file = useOfferFileQuery(id);
 
   if (tab !== undefined && !isTab(tab)) return <Navigate to={paths.offerFile(id)} replace />;
-  if (file.isLoading) return <LoadingPlaceholder label="Loading the offer file" lines={8} />;
+  if (file.isLoading) return <BusyIndicator label="Loading the offer file" />;
   if (file.error || !file.data) return <ErrorState error={file.error} onRetry={() => void file.refetch()} />;
   return <OfferFile file={file.data} tab={tab ?? 'overview'} />;
 }
@@ -261,7 +261,7 @@ function PublishOffcanvas({ file, onClose }: { file: OfferFileDetailDto; onClose
     >
       <FormAlert message={published.error ? messageFor(published.error) : undefined} />
       {preview.isLoading ? (
-        <LoadingPlaceholder label="Working out what will change" lines={4} />
+        <BusyIndicator label="Working out what will change" />
       ) : preview.error || !preview.data ? (
         <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />
       ) : (
@@ -297,7 +297,7 @@ function HistoryTab({ id }: { id: string }) {
   return (
     <SectionCard title="History" description="Every change to this file and its rows. Newest first.">
       {history.isLoading ? (
-        <LoadingPlaceholder label="Loading the history" lines={5} />
+        <BusyIndicator label="Loading the history" />
       ) : history.error || !history.data ? (
         <ErrorState error={history.error} onRetry={() => void history.refetch()} />
       ) : (

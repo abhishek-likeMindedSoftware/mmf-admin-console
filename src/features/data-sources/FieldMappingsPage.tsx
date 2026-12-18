@@ -1,4 +1,4 @@
-import { EmptyState, ErrorState, LoadingPlaceholder, PageHeader, SelectField } from '@mmf/shared';
+import { EmptyState, ErrorState, BusyIndicator, PageHeader, SelectField } from '@mmf/shared';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { Link, useSearchParams } from 'react-router';
 import { useDataSourceQuery, useDataSourcesQuery } from '@/api/dataSourcesApi';
@@ -31,7 +31,7 @@ export function FieldMappingsPage() {
         breadcrumbs={[{ label: 'Home', to: paths.overview }, { label: TITLE }]}
       />
       {sources.isLoading ? (
-        <LoadingPlaceholder label="Loading the data sources" lines={2} />
+        <BusyIndicator label="Loading the data sources" />
       ) : !sources.data ? (
         <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />
       ) : !chosen ? (
@@ -52,7 +52,7 @@ export function FieldMappingsPage() {
             </div>
           </div>
           {!detail && source.isFetching ? (
-            <LoadingPlaceholder label="Loading the field mappings" lines={6} />
+            <BusyIndicator label="Loading the field mappings" />
           ) : source.error || !detail ? (
             <ErrorState error={source.error} onRetry={() => void source.refetch()} />
           ) : (

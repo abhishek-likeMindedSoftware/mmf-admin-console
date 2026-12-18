@@ -1,4 +1,4 @@
-import { LoadingPlaceholder } from '@mmf/shared';
+import { BusyIndicator } from '@mmf/shared';
 import { type ReactNode, useEffect } from 'react';
 import { restoreSession, selectSession } from '@/auth/sessionSlice';
 import { useAppDispatch, useAppSelector } from './hooks';
@@ -14,13 +14,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   }, [dispatch, status]);
 
   if (status === 'unknown') {
-    return (
-      <div className="mmf-auth">
-        <div className="mmf-auth-main">
-          <LoadingPlaceholder label="Starting the DHE Console" />
-        </div>
-      </div>
-    );
+    return <BusyIndicator label="Starting the DHE Console" />;
   }
 
   return <>{children}</>;
